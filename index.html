@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ruta Ferroviaria · Avv. Estació de França -</title>
+  <title>Ruta Ferroviaria · AVV Estación de Francia</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -133,7 +133,7 @@
         ¡Pasajeros al tren!
       </h2>
       <p id="passengersBannerSub" class="text-sm text-slate-200 mt-2">
-        Billete sellado. Próxima salida: Estació de França.
+        Billete sellado. Próxima salida: AVV Estación de Francia.
       </p>
     </div>
   </div>
@@ -150,7 +150,7 @@
           <img
             id="brandLogoImg"
             src="1000026202.png"
-            alt="Logo Associació de Veïns Estació de França - Can Mulà"
+            alt="Logo AVV Estación de Francia"
             class="w-full h-full object-contain p-0.5"
             onerror="this.classList.add('hidden'); document.getElementById('brandLogoFallback').classList.remove('hidden');"
           />
@@ -179,10 +179,10 @@
 
         <div>
           <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brass/20 text-brass-light text-[11px] font-bold tracking-wider uppercase mb-1 border border-brass/40">
-            <span>Associació de Veïns</span> · <span>Ruta Interactiva</span>
+            <span>AVV Estación de Francia</span> · <span>Ruta Interactiva</span>
           </span>
           <h1 class="font-serifTitle text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
-            Estació de França
+            AVV Estación de Francia
           </h1>
           <p class="text-sm text-slate-200 mt-0.5">
             Viaje interactivo por el barrio con preguntas, billete picado y diploma oficial
@@ -261,7 +261,7 @@
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-[11px] font-bold uppercase tracking-widest text-brass-light bg-white/10 px-2 py-0.5 rounded">
-                  Billete Oficial · Línia AV-EFCM
+                  Billete Oficial · Línia AVV-EF
                 </span>
                 <span id="ticketCodeBadge" class="text-[11px] font-mono text-white/85">N.º ---</span>
               </div>
@@ -512,7 +512,7 @@
 
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-navy/80 mb-1" for="fTitle">Título *</label>
-              <input id="fTitle" type="text" required placeholder="Ej. Plaza de Can Mulà" class="w-full rounded-xl border border-navy/20 bg-cream/40 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
+              <input id="fTitle" type="text" required placeholder="Ej. Plaza del Barrio" class="w-full rounded-xl border border-navy/20 bg-cream/40 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
             </div>
 
             <div>
@@ -523,11 +523,11 @@
             <div class="grid grid-cols-3 gap-2">
               <div>
                 <label class="block text-[11px] font-bold uppercase text-navy/80 mb-1" for="fLat">Latitud *</label>
-                <input id="fLat" type="number" step="any" required placeholder="41.3840" class="w-full rounded-xl border border-navy/20 bg-cream/40 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
+                <input id="fLat" type="number" step="any" required placeholder="41.53335" class="w-full rounded-xl border border-navy/20 bg-cream/40 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
               </div>
               <div>
                 <label class="block text-[11px] font-bold uppercase text-navy/80 mb-1" for="fLng">Longitud *</label>
-                <input id="fLng" type="number" step="any" required placeholder="2.1860" class="w-full rounded-xl border border-navy/20 bg-cream/40 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
+                <input id="fLng" type="number" step="any" required placeholder="2.21783" class="w-full rounded-xl border border-navy/20 bg-cream/40 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
               </div>
               <div>
                 <label class="block text-[11px] font-bold uppercase text-navy/80 mb-1" for="fRadius">Radio (m) *</label>
@@ -803,7 +803,7 @@
       <div class="bg-navy text-white px-6 py-4 flex items-center justify-between gap-3 border-b-2 border-brass">
         <div>
           <p class="text-[11px] font-bold uppercase tracking-widest text-brass-light">Certificado Oficial de la Ruta</p>
-          <h3 class="font-serifTitle text-xl font-bold">Diploma Ferroviario</h3>
+          <h3 class="font-serifTitle text-xl font-bold">Diploma Ferroviario · AVV Estación de Francia</h3>
         </div>
         <button onclick="closeDiplomaModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white">✕</button>
       </div>
@@ -811,7 +811,7 @@
       <div class="p-5 sm:p-6 overflow-y-auto bg-cream flex flex-col items-center gap-4">
         <canvas id="diplomaCanvas" width="900" height="600" class="w-full max-w-2xl h-auto rounded-2xl shadow-lg border-4 border-brass bg-cream"></canvas>
         <p class="text-xs text-navy/70 text-center">
-          Rangos oficiales: 0–4 aciertos <strong>Aprendiz de Fogonero</strong> · 5–6 <strong>Revisor de Primera</strong> · 7–8 <strong>Jefe de Estación de Can Mulà</strong>
+          Rangos oficiales: 0–4 aciertos <strong>Aprendiz de Fogonero</strong> · 5–6 <strong>Revisor de Primera</strong> · 7–8 <strong>Jefe de Estación</strong>
         </p>
       </div>
 
@@ -833,20 +833,20 @@
   <!-- JAVASCRIPT DE LA APLICACIÓN                                           -->
   <!-- ===================================================================== -->
   <script>
-    // Claves de localStorage
-    const STORAGE_KEY_DATA = 'av_efcm_checkpoints_v2';
-    const STORAGE_KEY_PROGRESS = 'av_efcm_progress_v2';
-    const STORAGE_KEY_TICKET = 'av_efcm_ticket_v2';
+    // Claves de localStorage (v3 para cargar automáticamente las nuevas coordenadas)
+    const STORAGE_KEY_DATA = 'av_ef_checkpoints_v3';
+    const STORAGE_KEY_PROGRESS = 'av_ef_progress_v3';
+    const STORAGE_KEY_TICKET = 'av_ef_ticket_v3';
 
-    // 8 paradas completas por defecto (paradas 3 y 6 con Cambio de vía / Transbordo)
+    // 8 paradas completas con las ubicaciones actualizadas de preguntas.json
     const DEFAULT_CHECKPOINTS = [
       {
         id: 'parada-1',
         title: 'Estació de França (Salida)',
         description: 'Punto de partida del recorrido. Prepara tu billete y revisa el horario antes de subir al primer vagón.',
-        lat: 41.3840,
-        lng: 2.1860,
-        radius: 40,
+        lat: 41.53335,
+        lng: 2.21782862,
+        radius: 36,
         question: '¿Qué necesitas llevar sellado antes de que pase el revisor por el vagón?',
         options: ['Un paraguas cerrado', 'Tu billete oficial de viaje', 'Una maleta vacía', 'El periódico de ayer'],
         correctIndex: 1,
@@ -856,10 +856,10 @@
       },
       {
         id: 'parada-2',
-        title: 'Plaza de Can Mulà',
+        title: 'Plaza del Barrio',
         description: 'Corazón vecinal del barrio, lugar de encuentro para celebraciones, charlas y actividades al aire libre.',
-        lat: 41.3852,
-        lng: 2.1855,
+        lat: 41.533448,
+        lng: 2.2174034,
         radius: 45,
         question: '¿Cuál es el mejor plan típico para una tarde de fiesta mayor en la plaza del barrio?',
         options: ['Permanecer en casa con las persianas bajadas', 'Compartir música, actividades y meriendas con los vecinos', 'Cerrar la plaza al público', 'Organizar una carrera de camiones'],
@@ -872,8 +872,8 @@
         id: 'parada-3',
         title: 'El Parque del Barrio (Transbordo)',
         description: 'Pulmón verde ideal para pasear y descubrir curiosidades de la flora urbana. Aquí puedes cambiar de vía.',
-        lat: 41.3861,
-        lng: 2.1848,
+        lat: 41.53355746,
+        lng: 2.21728825,
         radius: 50,
         question: '¿Qué gesto sencillo ayuda más a mantener nuestro parque limpio y acogedor?',
         options: ['Dejar los envoltorios junto a los bancos', 'Usar siempre las papeleras y respetar las zonas verdes', 'Arrancar las flores', 'Aparcar bicis sobre los parterres'],
@@ -891,8 +891,8 @@
         id: 'parada-4',
         title: 'Paso de las Vías Antiguas',
         description: 'Antiguo cruce ferroviario donde se escuchaba el silbato de las locomotoras de vapor al caer la tarde.',
-        lat: 41.3856,
-        lng: 2.1842,
+        lat: 41.5332893,
+        lng: 2.21673382,
         radius: 40,
         question: '¿Qué sonido clásico anunciaba la salida de un tren antiguo?',
         options: ['El silbato del jefe de estación', 'Una bocina de barco', 'El timbre de un recreo escolar', 'El canto de un gallo'],
@@ -905,8 +905,8 @@
         id: 'parada-5',
         title: 'Vagón Restaurante (Cantina)',
         description: 'Una parada breve para reponer fuerzas, tomar un café caliente y compartir anécdotas con otros pasajeros.',
-        lat: 41.3849,
-        lng: 2.1839,
+        lat: 41.533936,
+        lng: 2.2165395,
         radius: 40,
         question: '¿Dónde puedes gastar tus monedas acumuladas durante esta ruta?',
         options: ['En ningún sitio, no sirven', 'En la Cantina del Tren y en pistas del revisor', 'Solo al final del año', 'En la gasolinera del puerto'],
@@ -919,8 +919,8 @@
         id: 'parada-6',
         title: 'Mercado y Comercios (Transbordo)',
         description: 'Calles con vida propia gracias a las tiendas del barrio. ¡Bifurcación hacia Vía Tranquila o Vía Exprés!',
-        lat: 41.3844,
-        lng: 2.1846,
+        lat: 41.5343759,
+        lng: 2.21795844,
         radius: 40,
         question: '¿Qué ventaja principal tiene comprar en el comercio de proximidad del barrio?',
         options: ['Que siempre hay que coger un vuelo', 'Fortalece la economía local y ofrece trato cercano', 'Que no se conoce a nadie', 'Que cierra todos los días laborables'],
@@ -938,8 +938,8 @@
         id: 'parada-7',
         title: 'Mirador de la Locomotora',
         description: 'Un rincón perfecto para hacer una foto de recuerdo antes de encarar la recta final de la ruta.',
-        lat: 41.3838,
-        lng: 2.1851,
+        lat: 41.53384793,
+        lng: 2.21548,
         radius: 45,
         question: '¿Qué combustible impulsaba históricamente a las primeras locomotoras de vapor?',
         options: ['Paneles solares', 'Carbón y agua para generar vapor', 'Baterías de reloj', 'Viento con velas'],
@@ -950,13 +950,13 @@
       },
       {
         id: 'parada-8',
-        title: 'Terminal Can Mulà (Meta)',
-        description: '¡Última estación del recorrido! Sella tu billete final y recoge tu Diploma Oficial de la Associació de Veïns.',
-        lat: 41.3832,
-        lng: 2.1858,
+        title: 'Terminal Estación de Francia (Meta)',
+        description: '¡Última estación del recorrido! Sella tu billete final y recoge tu Diploma Oficial de la AVV Estación de Francia.',
+        lat: 41.5346892,
+        lng: 2.21667098,
         radius: 45,
-        question: '¿Cuál es el rango más alto que puedes conseguir en el Diploma Oficial?',
-        options: ['Viajero Distrído', 'Aprendiz de Fogonero', 'Revisor de Primera', 'Jefe de Estación'],
+        question: '¿Cuál es el rango más alto que puedes conseguir en el Diploma Oficial de la AVV Estación de Francia?',
+        options: ['Viajero Distraído', 'Aprendiz de Fogonero', 'Revisor de Primera', 'Jefe de Estación'],
         correctIndex: 3,
         hint: 'Es el máximo responsable de toda la estación.',
         explanation: '¡Enhorabuena por llegar al final del trayecto! Con 7 u 8 aciertos obtienes el título de Jefe de Estación.',
@@ -1015,7 +1015,7 @@
       {
         id: 'insignia',
         icon: '🏅',
-        name: 'Insignia de Can Mulà',
+        name: 'Insignia de la Estación',
         price: 110,
         perkLabel: 'Escudo anti-multa (1 fallo)',
         perkType: 'fine_shield',
@@ -1054,7 +1054,7 @@
       if (!mapEl || typeof L === 'undefined') return;
 
       if (!routeMap) {
-        routeMap = L.map('routeMap', { scrollWheelZoom: false }).setView([41.3849, 2.1848], 16);
+        routeMap = L.map('routeMap', { scrollWheelZoom: false }).setView([41.5338, 2.2170], 17);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap',
           maxZoom: 19
@@ -1281,7 +1281,7 @@
       const name = (input.value || '').trim() || 'Viajero/a';
       ticket = {
         name,
-        code: 'EFCM-' + Math.floor(1000 + Math.random() * 9000),
+        code: 'AVV-EF-' + Math.floor(1000 + Math.random() * 9000),
         coins: 100,
         ownedItems: [],
         unlockedHints: []
@@ -1305,7 +1305,7 @@
     }
 
     function getRankName(correctCount) {
-      if (correctCount >= 7) return 'Jefe de Estación de Can Mulà';
+      if (correctCount >= 7) return 'Jefe de Estación';
       if (correctCount >= 5) return 'Revisor de Primera';
       return 'Aprendiz de Fogonero';
     }
@@ -1771,7 +1771,7 @@
       } else if (saved?.shieldUsedNow) {
         fb.className = 'rounded-2xl p-4 border border-brass/50 bg-brass/10 text-sm space-y-1 animate-fadeIn';
         fbTitle.className = 'font-bold text-base text-navy';
-        fbTitle.textContent = '🏅 ¡Escudo de Can Mulà activado! Multa evitada (0 🪙)';
+        fbTitle.textContent = '🏅 ¡Insignia de la Estación activada! Multa evitada (0 🪙)';
       } else {
         fb.className = 'rounded-2xl p-4 border border-stationRed/30 bg-stationRed/10 text-sm space-y-1 animate-fadeIn';
         fbTitle.className = 'font-bold text-base text-stationRed';
@@ -1901,7 +1901,7 @@
       // Textos principales
       ctx.fillStyle = '#a37b36';
       ctx.font = 'bold 16px Inter, sans-serif';
-      ctx.fillText('ASSOCIACIÓ DE VEÏNS · ESTACIÓ DE FRANÇA - CAN MULÀ', W / 2, 188);
+      ctx.fillText('AVV ESTACIÓN DE FRANÇA', W / 2, 188);
 
       ctx.fillStyle = '#0d2b45';
       ctx.font = 'bold 46px "Playfair Display", Georgia, serif';
@@ -1934,11 +1934,11 @@
       // Estadísticas y fecha
       ctx.fillStyle = '#334155';
       ctx.font = 'bold 17px Inter, sans-serif';
-      ctx.fillText(`Aciertos: ${correctCount} / ${checkpoints.length}    ·    Monedas finales: ${ticket.coins} 🪙    ·    Boleto: ${ticket.code || 'AV-EFCM'}`, W / 2, 502);
+      ctx.fillText(`Aciertos: ${correctCount} / ${checkpoints.length}    ·    Monedas finales: ${ticket.coins} 🪙    ·    Boleto: ${ticket.code || 'AVV-EF'}`, W / 2, 502);
 
       ctx.fillStyle = '#64748b';
       ctx.font = '14px Inter, sans-serif';
-      ctx.fillText(`Expedido en Estació de França - Can Mulà el ${dateStr}`, W / 2, 538);
+      ctx.fillText(`Expedido en AVV Estación de Francia el ${dateStr}`, W / 2, 538);
     }
 
     function downloadDiplomaPng() {
@@ -1946,7 +1946,7 @@
       const canvas = document.getElementById('diplomaCanvas');
       const link = document.createElement('a');
       const safeName = (ticket.name || 'viajero').toLowerCase().replace(/[^a-z0-9]/g, '_');
-      link.download = `diploma_can_mula_${safeName}.png`;
+      link.download = `diploma_avv_estacion_de_francia_${safeName}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
       showToast('Diploma PNG descargado', 'success');

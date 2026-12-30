@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruta Ferroviaria · Estació de França - Can Mulà</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet (Mapa interactivo OpenStreetMap, sin necesidad de API key) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+
+  <!-- Tipografías elegantes: serif clásica + sans moderna -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              DEFAULT: '#0d2b45',
+              light: '#163f63',
+              dark: '#081b2c',
+            },
+            cream: '#f9f7f2',
+            brass: {
+              DEFAULT: '#c89d54',
+              light: '#dfc084',
+              dark: '#a37b36',
+            },
+            stationRed: {
+              DEFAULT: '#a63434',
+              light: '#c24646',
+              dark: '#822626',
+            },
+            emeraldOk: '#1f7a5a',
+          },
+          fontFamily: {
+            serifTitle: ['"Playfair Display"', 'Georgia', 'serif'],
+            sansBody: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            card: '0 10px 25px -5px rgba(13, 43, 69, 0.08), 0 4px 10px -2px rgba(13, 43, 69, 0.05)',
+            modal: '0 25px 50px -12px rgba(13, 43, 69, 0.45)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Patrón ferroviario sutil para la cabecera */
+    .railway-header-bg {
+      background-color: #0d2b45;
+      background-image: radial-gradient(rgba(200, 157, 84, 0.16) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Animaciones suaves */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes stampPunch {
+      0% { transform: scale(2.2) rotate(-25deg); opacity: 0; }
+      60% { transform: scale(0.92) rotate(-8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(31, 122, 90, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(31, 122, 90, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(31, 122, 90, 0); }
+    }
+    @keyframes trainHornBanner {
+      0% { opacity: 0; transform: scale(0.85) translateY(-20px); }
+      15% { opacity: 1; transform: scale(1.03) translateY(0); }
+      85% { opacity: 1; transform: scale(1) translateY(0); }
+      100% { opacity: 0; transform: scale(0.95) translateY(-10px); }
+    }
+
+    .animate-fadeIn { animation: fadeIn 0.35s ease-out forwards; }
+    .animate-popIn { animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-stamp { animation: stampPunch 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .gps-active-pulse { animation: pulseRing 2s infinite; }
+    .train-banner-anim { animation: trainHornBanner 3.2s ease-in-out forwards; }
+
+    /* Efecto de borde dentado / perforado estilo billete antiguo */
+    .ticket-perforated {
+      border-top: 2px dashed rgba(200, 157, 84, 0.55);
+    }
+
+    /* Sello circular picado en la casilla del billete */
+    .punch-hole {
+      background: radial-gradient(circle, #081b2c 52%, transparent 56%);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f9f7f2; }
+    ::-webkit-scrollbar-thumb { background: #c89d54; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-cream text-navy font-sansBody min-h-screen flex flex-col antialiased selection:bg-brass/30 selection:text-navy">
+
+  <!-- ===================================================================== -->
+  <!-- BANNER ANIMADO "¡PASAJEROS AL TREN!"                                  -->
+  <!-- ===================================================================== -->
+  <div id="passengersBanner" class="hidden fixed inset-0 z-[70] pointer-events-none flex items-center justify-center p-4">
+    <div class="train-banner-anim bg-navy/95 border-4 border-brass text-white rounded-3xl px-8 py-6 shadow-modal text-center max-w-md w-full">
+      <div class="text-5xl mb-2">🚂💨</div>
+      <p class="text-xs font-bold uppercase tracking-[0.25em] text-brass-light mb-1">
+        Aviso de Estación · AV-EFCM
+      </p>
+      <h2 class="font-serifTitle text-3xl sm:text-4xl font-extrabold text-white">
+        ¡Pasajeros al tren!
+      </h2>
+      <p id="passengersBannerSub" class="text-sm text-slate-200 mt-2">
+        Billete sellado. Próxima salida: Estació de França - Can Mulà.
+      </p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CABECERA INSTITUCIONAL CON LOGO Y PESTAÑAS                            -->
+  <!-- ===================================================================== -->
+  <header class="railway-header-bg text-white border-b-4 border-brass shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
+      <!-- Logo + Título -->
+      <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-cream border-2 border-brass shadow-md flex items-center justify-center overflow-hidden shrink-0">
+          <!-- Imagen local del logo -->
+          <img
+            id="brandLogoImg"
+            src="1000026202.png"
+            alt="Logo Associació de Veïns Estació de França - Can Mulà"
+            class="w-full h-full object-contain p-0.5"
+            onerror="this.classList.add('hidden'); document.getElementById('brandLogoFallback').classList.remove('hidden');"
+          />
+          <!-- Fallback SVG de locomotora de vapor en círculo azul marino y crema -->
+          <div id="brandLogoFallback" class="hidden w-full h-full flex items-center justify-center bg-cream p-1.5">
+            <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Locomotora clásica">
+              <circle cx="60" cy="60" r="56" fill="#0d2b45" stroke="#c89d54" stroke-width="4" />
+              <circle cx="60" cy="60" r="49" fill="#f9f7f2" stroke="#0d2b45" stroke-width="1.5" stroke-dasharray="3 3" />
+              <circle cx="46" cy="31" r="7" fill="#0d2b45" />
+              <circle cx="57" cy="25" r="9" fill="#0d2b45" />
+              <circle cx="69" cy="28" r="6" fill="#0d2b45" />
+              <rect x="66" y="42" width="24" height="28" rx="2" fill="#0d2b45" />
+              <rect x="70" y="46" width="12" height="10" rx="1" fill="#f9f7f2" />
+              <rect x="34" y="52" width="36" height="20" rx="2" fill="#0d2b45" />
+              <path d="M38 52 L42 36 L52 36 L50 52 Z" fill="#0d2b45" />
+              <circle cx="58" cy="49" r="5" fill="#0d2b45" />
+              <rect x="30" y="55" width="5" height="15" rx="2" fill="#0d2b45" />
+              <polygon points="34,70 22,82 34,82" fill="#a63434" />
+              <circle cx="46" cy="76" r="8" fill="#0d2b45" stroke="#f9f7f2" stroke-width="2" />
+              <circle cx="72" cy="76" r="9" fill="#0d2b45" stroke="#f9f7f2" stroke-width="2" />
+              <rect x="44" y="75" width="28" height="3" fill="#c89d54" />
+              <line x1="18" y1="86" x2="102" y2="86" stroke="#0d2b45" stroke-width="3" stroke-linecap="round" />
+            </svg>
+          </div>
+        </div>
+
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brass/20 text-brass-light text-[11px] font-bold tracking-wider uppercase mb-1 border border-brass/40">
+            <span>Associació de Veïns</span> · <span>Ruta Interactiva</span>
+          </span>
+          <h1 class="font-serifTitle text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
+            Estació de França - Can Mulà
+          </h1>
+          <p class="text-sm text-slate-200 mt-0.5">
+            Viaje interactivo por el barrio con preguntas, billete picado y diploma oficial
+          </p>
+        </div>
+      </div>
+
+      <!-- Marcador superior rápido -->
+      <div class="flex items-center gap-3 bg-navy-dark/80 border border-brass/45 rounded-2xl px-4 py-2.5 shadow-inner shrink-0">
+        <div class="text-center pr-3 border-r border-white/15">
+          <p class="text-[10px] uppercase tracking-wider text-brass-light font-semibold">Paradas</p>
+          <p id="headerProgressCount" class="text-lg font-bold text-white leading-tight">0 / 8</p>
+        </div>
+        <div class="text-center pr-3 border-r border-white/15">
+          <p class="text-[10px] uppercase tracking-wider text-brass-light font-semibold">Monedas</p>
+          <p id="headerCoinsCount" class="text-lg font-bold text-brass-light leading-tight">100 🪙</p>
+        </div>
+        <div class="text-center">
+          <p class="text-[10px] uppercase tracking-wider text-brass-light font-semibold">Aciertos</p>
+          <p id="headerScoreCount" class="text-lg font-bold text-emerald-300 leading-tight">0 pts</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- BARRA DE NAVEGACIÓN (RUTA / JUEGO vs MODO EDICIÓN)                    -->
+  <!-- ===================================================================== -->
+  <nav class="bg-white border-b border-navy/10 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 py-2.5">
+      <div class="inline-flex bg-cream p-1 rounded-xl border border-navy/10 w-full sm:w-auto" role="tablist">
+        <button
+          id="tabPlay"
+          onclick="switchMode('play')"
+          class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-navy text-white shadow-sm"
+          role="tab"
+          aria-selected="true"
+        >
+          🚂 Ruta / Juego
+        </button>
+        <button
+          id="tabEdit"
+          onclick="switchMode('edit')"
+          class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-navy/75 hover:text-navy hover:bg-white/70"
+          role="tab"
+          aria-selected="false"
+        >
+          🛠️ Modo Edición
+        </button>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-2 text-xs text-navy/70">
+        <span class="w-2 h-2 rounded-full bg-emeraldOk inline-block"></span>
+        <span id="dataSourceBadge">Cargando datos...</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENIDO PRINCIPAL                                                   -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- ================================================================= -->
+    <!-- VISTA 1: MODO RUTA / JUEGO                                        -->
+    <!-- ================================================================= -->
+    <section id="viewPlay" class="space-y-6 animate-fadeIn">
+
+      <!-- TAQUILLA Y BILLETE VIRTUAL PICADO -->
+      <div class="bg-gradient-to-br from-navy via-navy-light to-navy text-white rounded-2xl shadow-card border-2 border-brass overflow-hidden">
+        <div class="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-brass/20 border border-brass flex items-center justify-center text-2xl shrink-0">
+              🎟️
+            </div>
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-widest text-brass-light bg-white/10 px-2 py-0.5 rounded">
+                  Billete Oficial · Línia AV-EFCM
+                </span>
+                <span id="ticketCodeBadge" class="text-[11px] font-mono text-white/85">N.º ---</span>
+              </div>
+              <h2 id="ticketPassengerTitle" class="font-serifTitle text-xl sm:text-2xl font-bold text-white">
+                ¡Compra tu billete en taquilla para empezar!
+              </h2>
+              <p id="ticketPassengerSub" class="text-sm text-slate-200">
+                Introduce tu nombre para sellar tu billete. Empiezas con <strong>100 monedas</strong> para pistas, taxis alternativos y recuerdos en la cantina.
+              </p>
+            </div>
+          </div>
+
+          <!-- Formulario de taquilla (sin billete) -->
+          <div id="ticketBuyForm" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+            <input
+              id="passengerNameInput"
+              type="text"
+              placeholder="Tu nombre de viajero..."
+              class="px-4 py-2.5 rounded-xl bg-white text-navy text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brass"
+            />
+            <button
+              onclick="buyTrainTicket()"
+              class="px-5 py-2.5 rounded-xl bg-brass hover:bg-brass-light text-navy font-bold text-sm shadow transition-all active:scale-95 whitespace-nowrap"
+            >
+              🎟️ Comprar billete
+            </button>
+          </div>
+
+          <!-- Acciones con billete activo -->
+          <div id="ticketActiveActions" class="hidden flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              onclick="openShopModal()"
+              class="px-4 py-2.5 rounded-xl bg-brass hover:bg-brass-light text-navy font-bold text-sm shadow transition-all active:scale-95"
+            >
+              ☕ Cantina del Tren
+            </button>
+            <button
+              onclick="playWhistleSound()"
+              class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs font-semibold transition"
+              title="Escuchar silbato de tren"
+            >
+              🔊 Silbato
+            </button>
+            <button
+              onclick="changePassenger()"
+              class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs font-semibold transition"
+            >
+              Cambiar viajero
+            </button>
+          </div>
+        </div>
+
+        <!-- Fila de 8 casillas que se pican ("ESTACIÓ OK") -->
+        <div class="ticket-perforated bg-navy-dark/60 px-5 py-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-brass-light">
+              Tarjeta de Sellos · Boleto Picado (8 Estaciones)
+            </span>
+            <span id="nextStopAnnouncement" class="text-xs text-slate-200">
+              📢 <strong>Propera parada:</strong> —
+            </span>
+          </div>
+          <div id="ticketPunchGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+            <!-- Se renderiza dinámicamente -->
+          </div>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+            <span id="ownedItemsSummary">Mochila de recuerdos: ninguno todavía.</span>
+            <span id="ticketRankPreview" class="font-semibold text-brass-light">Rango actual: Aprendiz de Fogonero</span>
+          </div>
+          <div id="activePerksBar" class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+        </div>
+      </div>
+
+      <!-- Barra de control GPS + pruebas -->
+      <div class="bg-white rounded-2xl shadow-card border border-navy/10 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1 max-w-2xl">
+          <h3 class="font-serifTitle text-lg sm:text-xl font-bold text-navy">
+            ¡Atención viajeros! Control de ruta y GPS
+          </h3>
+          <p class="text-sm text-navy/75">
+            Activa el <strong>GPS real</strong> en la calle o pulsa <strong>"Simular llegada"</strong> en cada parada. En algunas paradas hay <em>Cambio de vía</em> y en cualquier momento puede surgir una <em>Huelga o Avería</em>.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            id="btnToggleGps"
+            onclick="toggleGpsTracking()"
+            class="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm bg-navy text-white hover:bg-navy-light shadow-sm transition active:scale-95"
+          >
+            <span>📍</span>
+            <span id="gpsBtnLabel">Activar GPS Real</span>
+          </button>
+
+          <button
+            onclick="triggerRandomStrikePreview()"
+            class="px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-stationRed/10 text-stationRed border border-stationRed/25 hover:bg-stationRed/20 transition active:scale-95"
+            title="Probar el evento aleatorio de huelga o avería"
+          >
+            ⚠️ Probar avería
+          </button>
+
+          <button
+            onclick="resetProgress()"
+            class="px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-cream text-navy border border-navy/15 hover:bg-navy/5 transition active:scale-95"
+          >
+            Reiniciar viaje
+          </button>
+        </div>
+      </div>
+
+      <!-- Banner dinámico de estado GPS -->
+      <div id="gpsStatusBanner" class="hidden rounded-xl px-4 py-3 text-sm font-medium border"></div>
+
+      <!-- Recorrido visual de la línea -->
+      <div class="bg-white rounded-2xl shadow-card border border-navy/10 p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-serifTitle text-lg font-bold text-navy flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-brass"></span>
+            Recorrido de la Línea
+          </h3>
+          <span id="linePercentText" class="text-xs font-bold uppercase tracking-wider text-brass-dark bg-brass/15 px-3 py-1 rounded-full">
+            0% completado
+          </span>
+        </div>
+        <div class="overflow-x-auto pb-2">
+          <div id="railwayLineContainer" class="relative flex items-start justify-between min-w-[680px] px-4 pt-2">
+            <!-- JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Mapa interactivo de paradas y pistas -->
+      <div class="bg-white rounded-2xl shadow-card border border-navy/10 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="font-serifTitle text-lg font-bold text-navy flex items-center gap-2">
+            <span>🗺️</span>
+            Mapa de Estaciones y Pistas
+          </h3>
+          <button
+            type="button"
+            onclick="centerMapOnStops()"
+            class="text-xs font-semibold text-navy bg-cream hover:bg-brass/20 border border-navy/15 px-3 py-1.5 rounded-lg transition"
+          >
+            🎯 Centrar paradas
+          </button>
+        </div>
+        <div id="routeMap" class="w-full h-72 sm:h-80 rounded-2xl border-2 border-navy/10 overflow-hidden z-10 relative"></div>
+        <p class="text-[11px] text-navy/60 mt-2">
+          Pulsa cualquier marcador del mapa para ver el nombre de la parada y entrar en su pregunta. El círculo alrededor indica el radio de activación GPS.
+        </p>
+      </div>
+
+      <!-- Banner de celebración + acceso al Diploma Oficial -->
+      <div id="completionBanner" class="hidden bg-gradient-to-br from-navy via-navy-light to-navy text-white rounded-2xl shadow-card border-2 border-brass p-6 sm:p-8 text-center animate-popIn">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-brass/20 border-2 border-brass flex items-center justify-center text-3xl">
+          🏆
+        </div>
+        <p class="text-xs font-bold uppercase tracking-widest text-brass-light mb-1">Fin de Trayecto</p>
+        <h2 class="font-serifTitle text-2xl sm:text-3xl font-bold text-white mb-2">
+          ¡Enhorabuena! Has completado las 8 paradas
+        </h2>
+        <p id="completionSummary" class="text-slate-200 max-w-xl mx-auto mb-5 text-sm sm:text-base"></p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button
+            onclick="openDiplomaModal()"
+            class="px-6 py-3 rounded-xl bg-brass hover:bg-brass-light text-navy font-bold text-sm shadow-lg transition active:scale-95"
+          >
+            🎓 Ver y descargar Diploma Oficial (PNG)
+          </button>
+          <button
+            onclick="resetProgress()"
+            class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-semibold text-sm transition"
+          >
+            Volver a viajar
+          </button>
+        </div>
+      </div>
+
+      <!-- Cuadrícula de las 8 estaciones -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-serifTitle text-xl font-bold text-navy">Estaciones y Puntos de la Ruta</h3>
+          <button
+            onclick="openDiplomaModal()"
+            class="text-xs font-semibold text-brass-dark hover:text-navy underline transition"
+          >
+            Previsualizar diploma
+          </button>
+        </div>
+        <div id="checkpointsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VISTA 2: MODO EDICIÓN                                             -->
+    <!-- ================================================================= -->
+    <section id="viewEdit" class="hidden space-y-6 animate-fadeIn">
+      <!-- Panel de exportación para GitHub -->
+      <div class="bg-navy text-white rounded-2xl shadow-card border-2 border-brass/80 p-5 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-brass-light">
+              Publicación en GitHub Pages
+            </span>
+            <h2 class="font-serifTitle text-xl sm:text-2xl font-bold">
+              Exportar e importar preguntas.json
+            </h2>
+            <p class="text-sm text-slate-200 max-w-2xl">
+              Tus cambios se guardan en este navegador. Descarga <code class="bg-white/10 px-1.5 py-0.5 rounded text-brass-light">preguntas.json</code> y súbelo junto a <code class="bg-white/10 px-1.5 py-0.5 rounded text-brass-light">index.html</code> para que todos los visitantes vean las paradas actualizadas.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button
+              onclick="downloadQuestionsJson()"
+              class="px-4 py-2.5 rounded-xl bg-brass hover:bg-brass-light text-navy font-bold text-sm shadow transition active:scale-95"
+            >
+              ⬇️ Descargar preguntas.json
+            </button>
+            <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-semibold text-sm transition">
+              ⬆️ Importar JSON
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importQuestionsJson(event)" />
+            </label>
+            <button
+              onclick="copyQuestionsJson()"
+              class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-semibold text-sm transition"
+            >
+              📋 Copiar JSON
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulario + Lista -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-card border border-navy/10 p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4 pb-3 border-b border-navy/10">
+            <h3 id="editorFormTitle" class="font-serifTitle text-xl font-bold text-navy">Añadir nueva parada</h3>
+            <button id="btnCancelEdit" onclick="resetEditorForm()" class="hidden text-xs font-semibold text-stationRed hover:underline">
+              Cancelar edición
+            </button>
+          </div>
+
+          <form id="checkpointForm" onsubmit="saveCheckpoint(event)" class="space-y-4">
+            <input type="hidden" id="editIndex" value="-1" />
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-navy/80 mb-1" for="fTitle">Título *</label>
+              <input id="fTitle" type="text" required placeholder="Ej. Plaza de Can Mulà" class="w-full rounded-xl border border-navy/20 bg-cream/40 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-navy/80 mb-1" for="fDesc">Descripción *</label>
+              <textarea id="fDesc" rows="2" required placeholder="Breve descripción del lugar..." class="w-full rounded-xl border border-navy/20 bg-cream/40 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass"></textarea>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-navy/80 mb-1" for="fLat">Latitud *</label>
+                <input id="fLat" type="number" step="any" required placeholder="41.3840" class="w-full rounded-xl border border-navy/20 bg-cream/40 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-navy/80 mb-1" for="fLng">Longitud *</label>
+                <input id="fLng" type="number" step="any" required placeholder="2.1860" class="w-full rounded-xl border border-navy/20 bg-cream/40 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-navy/80 mb-1" for="fRadius">Radio (m) *</label>
+                <input id="fRadius" type="number" min="5" max="5000" required value="40" class="w-full rounded-xl border border-navy/20 bg-cream/40 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onclick="fillCurrentLocation()"
+              class="w-full py-2 rounded-xl border border-dashed border-navy/30 text-xs font-semibold text-navy hover:bg-cream transition"
+            >
+              📍 Usar mi ubicación GPS actual
+            </button>
+
+            <!-- Pregunta principal / Fácil -->
+            <div class="pt-3 border-t border-navy/10 space-y-2.5">
+              <label class="block text-xs font-bold uppercase tracking-wider text-navy/80" for="fQuestion">Pregunta principal (o Vía Tranquila) *</label>
+              <input id="fQuestion" type="text" required placeholder="¿En qué año...?" class="w-full rounded-xl border border-navy/20 bg-cream/40 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brass" />
+
+              <p class="text-[11px] font-bold uppercase text-navy/70">Opciones (marca la correcta) *</p>
+              <div class="flex items-center gap-2"><input type="radio" name="correctOption" value="0" checked class="accent-emeraldOk" /><input id="fOpt0" type="text" required placeholder="Opción A" class="w-full rounded-lg border border-navy/20 bg-cream/40 px-3 py-1.5 text-sm" /></div>
+              <div class="flex items-center gap-2"><input type="radio" name="correctOption" value="1" class="accent-emeraldOk" /><input id="fOpt1" type="text" required placeholder="Opción B" class="w-full rounded-lg border border-navy/20 bg-cream/40 px-3 py-1.5 text-sm" /></div>
+              <div class="flex items-center gap-2"><input type="radio" name="correctOption" value="2" class="accent-emeraldOk" /><input id="fOpt2" type="text" required placeholder="Opción C" class="w-full rounded-lg border border-navy/20 bg-cream/40 px-3 py-1.5 text-sm" /></div>
+              <div class="flex items-center gap-2"><input type="radio" name="correctOption" value="3" class="accent-emeraldOk" /><input id="fOpt3" type="text" required placeholder="Opción D" class="w-full rounded-lg border border-navy/20 bg-cream/40 px-3 py-1.5 text-sm" /></div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-navy/80 mb-1" for="fHint">Pista (opcional)</label>
+              <input id="fHint" type="text" placeholder="Ayuda que vende el revisor por 10 monedas..." class="w-full rounded-xl border border-navy/20 bg-cream/40 px-3.5 py-2 text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-navy/80 mb-1" for="fExplanation">Explicación tras responder</label>
+              <textarea id="fExplanation" rows="2" placeholder="Dato curioso o explicación breve..." class="w-full rounded-xl border border-navy/20 bg-cream/40 px-3.5 py-2 text-sm"></textarea>
+            </div>
+
+            <!-- Checkbox Transbordo / Cambio de vía -->
+            <div class="pt-3 border-t border-navy/10">
+              <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                <input id="fHasTransfer" type="checkbox" onchange="toggleTransferFields()" class="w-4 h-4 accent-brass rounded" />
+                <span class="text-sm font-bold text-navy">Activar "Cambio de vía / Transbordo"</span>
+              </label>
+              <p class="text-[11px] text-navy/60 ml-6">Permite elegir entre Vía Tranquila (+20 🪙) o Vía Exprés (+60 🪙).</p>
+
+              <div id="transferFieldsBox" class="hidden mt-3 p-3.5 rounded-xl bg-brass/10 border border-brass/40 space-y-2.5">
+                <p class="text-xs font-bold uppercase tracking-wider text-navy">Pregunta de Vía Exprés (Difícil · +60 🪙)</p>
+                <input id="fHardQuestion" type="text" placeholder="Pregunta difícil..." class="w-full rounded-lg border border-navy/20 bg-white px-3 py-1.5 text-sm" />
+                <div class="flex items-center gap-2"><input type="radio" name="hardCorrectOption" value="0" checked class="accent-stationRed" /><input id="fHardOpt0" type="text" placeholder="Opción A (difícil)" class="w-full rounded-lg border border-navy/20 bg-white px-2.5 py-1 text-sm" /></div>
+                <div class="flex items-center gap-2"><input type="radio" name="hardCorrectOption" value="1" class="accent-stationRed" /><input id="fHardOpt1" type="text" placeholder="Opción B (difícil)" class="w-full rounded-lg border border-navy/20 bg-white px-2.5 py-1 text-sm" /></div>
+                <div class="flex items-center gap-2"><input type="radio" name="hardCorrectOption" value="2" class="accent-stationRed" /><input id="fHardOpt2" type="text" placeholder="Opción C (difícil)" class="w-full rounded-lg border border-navy/20 bg-white px-2.5 py-1 text-sm" /></div>
+                <div class="flex items-center gap-2"><input type="radio" name="hardCorrectOption" value="3" class="accent-stationRed" /><input id="fHardOpt3" type="text" placeholder="Opción D (difícil)" class="w-full rounded-lg border border-navy/20 bg-white px-2.5 py-1 text-sm" /></div>
+                <input id="fHardHint" type="text" placeholder="Pista difícil (opcional)" class="w-full rounded-lg border border-navy/20 bg-white px-3 py-1.5 text-xs" />
+                <input id="fHardExplanation" type="text" placeholder="Explicación difícil (opcional)" class="w-full rounded-lg border border-navy/20 bg-white px-3 py-1.5 text-xs" />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              id="btnSubmitCheckpoint"
+              class="w-full py-3 rounded-xl bg-navy hover:bg-navy-light text-white font-bold text-sm shadow transition active:scale-95"
+            >
+              + Añadir parada a la ruta
+            </button>
+          </form>
+        </div>
+
+        <!-- Lista de paradas configuradas -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serifTitle text-xl font-bold text-navy">
+              Paradas configuradas (<span id="editorListCount">0</span>)
+            </h3>
+            <button
+              onclick="restoreDefaultData()"
+              class="text-xs font-semibold text-navy/70 hover:text-stationRed underline transition"
+            >
+              Restaurar 8 paradas iniciales
+            </button>
+          </div>
+          <div id="editorList" class="space-y-3">
+            <!-- JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: EVENTO ALEATORIO "HUELGA O AVERÍA EN LA VÍA"                 -->
+  <!-- ===================================================================== -->
+  <div id="strikeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/75 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-modal border-2 border-stationRed overflow-hidden animate-popIn">
+      <div class="bg-stationRed text-white px-6 py-4 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-amber-200">⚠️ Incidencia en la línea</p>
+          <h3 class="font-serifTitle text-xl font-bold">¡Huelga o Avería en la vía!</h3>
+        </div>
+        <button onclick="closeStrikeModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-navy/80">
+          El tren se ha detenido por una incidencia técnica cerca de <strong id="strikeStopName">la estación</strong>. Elige cómo continuar tu viaje:
+        </p>
+
+        <div id="strikeOptionsStep" class="space-y-3">
+          <button
+            onclick="startStrikeChallenge()"
+            class="w-full p-4 rounded-2xl border-2 border-brass bg-brass/10 hover:bg-brass/20 text-left transition"
+          >
+            <p class="font-bold text-navy text-sm">⚡ Responder reto exprés para despejar la vía</p>
+            <p class="text-xs text-navy/70 mt-0.5">Si aciertas, ganas <strong>+15 🪙</strong> y continúas gratis.</p>
+          </button>
+
+          <button
+            onclick="payAlternativeTaxi()"
+            class="w-full p-4 rounded-2xl border-2 border-stationRed/30 bg-stationRed/5 hover:bg-stationRed/15 text-left transition"
+          >
+            <p class="font-bold text-stationRed text-sm">🚕 Coger un Taxi alternativo (-25 🪙)</p>
+            <p class="text-xs text-navy/70 mt-0.5">Esquivas la avería y llegas directo a la pregunta de la parada.</p>
+          </button>
+
+          <button
+            id="btnUseStrikePass"
+            onclick="useStrikePassItem()"
+            class="hidden w-full p-4 rounded-2xl border-2 border-emeraldOk/40 bg-emeraldOk/10 hover:bg-emeraldOk/20 text-left transition"
+          >
+            <p class="font-bold text-emeraldOk text-sm">🎶 Usar Silbato de Jefe de Estación (Gratis)</p>
+            <p class="text-xs text-navy/70 mt-0.5">Ordenas vía libre inmediata y ganas +10 🪙 de propina.</p>
+          </button>
+        </div>
+
+        <div id="strikeQuizStep" class="hidden space-y-3">
+          <p id="strikeQuestionText" class="font-bold text-navy text-base"></p>
+          <div id="strikeAnswerButtons" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: SELECTOR "CAMBIO DE VÍA / TRANSBORDO"                        -->
+  <!-- ===================================================================== -->
+  <div id="transferModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/75 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-modal border-2 border-brass overflow-hidden animate-popIn">
+      <div class="bg-navy text-white px-6 py-4 border-b-2 border-brass flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brass-light">🔀 Cambio de vía / Transbordo</p>
+          <h3 id="transferStopTitle" class="font-serifTitle text-xl font-bold">Elige tu camino</h3>
+        </div>
+        <button onclick="closeTransferModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-navy/80">
+          En esta estación se bifurcan las vías. Decide qué reto quieres afrontar:
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            onclick="selectTransferTrack('easy')"
+            class="p-4 rounded-2xl border-2 border-emeraldOk/40 bg-emeraldOk/5 hover:bg-emeraldOk/15 text-left transition flex flex-col justify-between gap-2"
+          >
+            <div>
+              <span class="text-2xl">🚋</span>
+              <h4 class="font-serifTitle font-bold text-navy mt-1">Vía Tranquila</h4>
+              <p class="text-xs text-navy/70 mt-1">Pregunta sencilla para disfrutar del paisaje.</p>
+            </div>
+            <span class="inline-block w-fit text-xs font-bold px-2.5 py-1 rounded-full bg-emeraldOk/20 text-emeraldOk">Fácil · +20 🪙</span>
+          </button>
+
+          <button
+            onclick="selectTransferTrack('hard')"
+            class="p-4 rounded-2xl border-2 border-stationRed/40 bg-stationRed/5 hover:bg-stationRed/15 text-left transition flex flex-col justify-between gap-2"
+          >
+            <div>
+              <span class="text-2xl">🚄</span>
+              <h4 class="font-serifTitle font-bold text-navy mt-1">Vía Exprés</h4>
+              <p class="text-xs text-navy/70 mt-1">Pregunta difícil con gran recompensa en monedas.</p>
+            </div>
+            <span class="inline-block w-fit text-xs font-bold px-2.5 py-1 rounded-full bg-stationRed/20 text-stationRed">Difícil · +60 🪙</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: PREGUNTA ("¡PROPERA PARADA! EL REVISOR TE HA PILLADO")       -->
+  <!-- ===================================================================== -->
+  <div id="quizModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/75 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-xl rounded-3xl shadow-modal border-2 border-brass overflow-hidden animate-popIn max-h-[92vh] flex flex-col">
+      <div class="bg-navy text-white px-6 py-4 flex items-center justify-between gap-3 border-b-2 border-brass">
+        <div>
+          <p id="modalStopBadge" class="text-[11px] font-bold uppercase tracking-widest text-brass-light">
+            👮 ¡Propera parada! El revisor te ha pillado
+          </p>
+          <h3 id="modalTitle" class="font-serifTitle text-xl font-bold leading-snug">Estación</h3>
+        </div>
+        <button onclick="closeQuizModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white">✕</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4">
+        <p id="modalDescription" class="text-sm text-navy/75 italic border-l-4 border-brass pl-3"></p>
+        <div class="flex items-center justify-between gap-2">
+          <h4 id="modalQuestion" class="text-lg font-bold text-navy leading-snug"></h4>
+          <span id="modalRewardTag" class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-brass/20 text-navy">+30 🪙</span>
+        </div>
+
+        <div id="modalHintWrapper" class="hidden">
+          <button
+            type="button"
+            onclick="toggleModalHint()"
+            class="text-xs font-semibold text-brass-dark hover:text-navy flex items-center gap-1.5 bg-brass/10 px-3 py-1.5 rounded-lg border border-brass/30 transition"
+          >
+            <span>👮💡</span>
+            <span id="hintToggleLabel">Comprar pista al revisor (-10 🪙)</span>
+          </button>
+          <div id="modalHintText" class="hidden mt-2 p-3 rounded-xl bg-brass/10 border border-brass/30 text-sm text-navy/85"></div>
+        </div>
+
+        <div id="modalOptions" class="space-y-2.5"></div>
+
+        <!-- Animación de boleto picado -->
+        <div id="stampFeedbackAnim" class="hidden flex items-center justify-center py-2">
+          <div class="animate-stamp border-4 border-emeraldOk text-emeraldOk font-serifTitle font-extrabold text-xl tracking-widest px-5 py-2 rounded-xl uppercase bg-emeraldOk/5">
+            ✓ ESTACIÓ OK · BILLETE PICADO
+          </div>
+        </div>
+
+        <div id="modalFeedback" class="hidden rounded-2xl p-4 border text-sm space-y-1 animate-fadeIn">
+          <p id="modalFeedbackTitle" class="font-bold text-base"></p>
+          <p id="modalFeedbackText" class="leading-relaxed"></p>
+        </div>
+      </div>
+
+      <div class="bg-cream px-6 py-3.5 border-t border-navy/10 flex justify-end">
+        <button onclick="closeQuizModal()" class="px-5 py-2 rounded-xl bg-navy hover:bg-navy-light text-white font-semibold text-sm transition">
+          Continuar viaje
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: CANTINA Y TIENDA DEL TREN                                    -->
+  <!-- ===================================================================== -->
+  <div id="shopModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/75 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-2xl rounded-3xl shadow-modal border-2 border-brass overflow-hidden animate-popIn max-h-[90vh] flex flex-col">
+      <div class="bg-navy text-white px-6 py-4 flex items-center justify-between gap-3 border-b-2 border-brass">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brass-light">Vagón Restaurante y Recuerdos</p>
+          <h3 class="font-serifTitle text-xl font-bold">Cantina y Tienda del Tren</h3>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="shopCoinsBadge" class="px-3 py-1 rounded-full bg-brass text-navy font-bold text-sm">100 🪙</span>
+          <button onclick="closeShopModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white">✕</button>
+        </div>
+      </div>
+      <div id="shopItemsGrid" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      <div class="bg-cream px-6 py-3.5 border-t border-navy/10 flex justify-end">
+        <button onclick="closeShopModal()" class="px-5 py-2 rounded-xl bg-navy hover:bg-navy-light text-white font-semibold text-sm transition">
+          Volver al viaje
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: DIPLOMA OFICIAL (CANVAS + DESCARGA PNG)                      -->
+  <!-- ===================================================================== -->
+  <div id="diplomaModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/80 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-3xl rounded-3xl shadow-modal border-2 border-brass overflow-hidden animate-popIn max-h-[94vh] flex flex-col">
+      <div class="bg-navy text-white px-6 py-4 flex items-center justify-between gap-3 border-b-2 border-brass">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brass-light">Certificado Oficial de la Ruta</p>
+          <h3 class="font-serifTitle text-xl font-bold">Diploma Ferroviario · Can Mulà</h3>
+        </div>
+        <button onclick="closeDiplomaModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white">✕</button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto bg-cream flex flex-col items-center gap-4">
+        <canvas id="diplomaCanvas" width="900" height="600" class="w-full max-w-2xl h-auto rounded-2xl shadow-lg border-4 border-brass bg-cream"></canvas>
+        <p class="text-xs text-navy/70 text-center">
+          Rangos oficiales: 0–4 aciertos <strong>Aprendiz de Fogonero</strong> · 5–6 <strong>Revisor de Primera</strong> · 7–8 <strong>Jefe de Estación de Can Mulà</strong>
+        </p>
+      </div>
+
+      <div class="bg-white px-6 py-4 border-t border-navy/10 flex flex-wrap justify-between items-center gap-3">
+        <button onclick="closeDiplomaModal()" class="px-4 py-2 rounded-xl bg-cream text-navy border border-navy/15 font-semibold text-sm">
+          Cerrar
+        </button>
+        <button onclick="downloadDiplomaPng()" class="px-6 py-2.5 rounded-xl bg-brass hover:bg-brass-light text-navy font-bold text-sm shadow transition active:scale-95">
+          📥 Descargar Diploma en PNG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de toasts (reemplaza alert()) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT DE LA APLICACIÓN                                           -->
+  <!-- ===================================================================== -->
+  <script>
+    // Claves de localStorage
+    const STORAGE_KEY_DATA = 'av_efcm_checkpoints_v2';
+    const STORAGE_KEY_PROGRESS = 'av_efcm_progress_v2';
+    const STORAGE_KEY_TICKET = 'av_efcm_ticket_v2';
+
+    // 8 paradas completas por defecto (paradas 3 y 6 con Cambio de vía / Transbordo)
+    const DEFAULT_CHECKPOINTS = [
+      {
+        id: 'parada-1',
+        title: 'Estació de França (Salida)',
+        description: 'Punto de partida del recorrido. Prepara tu billete y revisa el horario antes de subir al primer vagón.',
+        lat: 41.3840,
+        lng: 2.1860,
+        radius: 40,
+        question: '¿Qué necesitas llevar sellado antes de que pase el revisor por el vagón?',
+        options: ['Un paraguas cerrado', 'Tu billete oficial de viaje', 'Una maleta vacía', 'El periódico de ayer'],
+        correctIndex: 1,
+        hint: 'Lo acabas de conseguir en la taquilla al principio de la pantalla.',
+        explanation: '¡Todo buen viajero lleva siempre su billete en regla para evitar las multas del revisor!',
+        hasTransfer: false
+      },
+      {
+        id: 'parada-2',
+        title: 'Plaza de Can Mulà',
+        description: 'Corazón vecinal del barrio, lugar de encuentro para celebraciones, charlas y actividades al aire libre.',
+        lat: 41.3852,
+        lng: 2.1855,
+        radius: 45,
+        question: '¿Cuál es el mejor plan típico para una tarde de fiesta mayor en la plaza del barrio?',
+        options: ['Permanecer en casa con las persianas bajadas', 'Compartir música, actividades y meriendas con los vecinos', 'Cerrar la plaza al público', 'Organizar una carrera de camiones'],
+        correctIndex: 1,
+        hint: 'Piensa en el espíritu de convivencia de una asociación de vecinos.',
+        explanation: 'Las plazas son el verdadero salón de estar del barrio: allí nacen las amistades y se mantienen vivas las tradiciones locales.',
+        hasTransfer: false
+      },
+      {
+        id: 'parada-3',
+        title: 'El Parque del Barrio (Transbordo)',
+        description: 'Pulmón verde ideal para pasear y descubrir curiosidades de la flora urbana. Aquí puedes cambiar de vía.',
+        lat: 41.3861,
+        lng: 2.1848,
+        radius: 50,
+        question: '¿Qué gesto sencillo ayuda más a mantener nuestro parque limpio y acogedor?',
+        options: ['Dejar los envoltorios junto a los bancos', 'Usar siempre las papeleras y respetar las zonas verdes', 'Arrancar las flores', 'Aparcar bicis sobre los parterres'],
+        correctIndex: 1,
+        hint: 'La respuesta es la más cívica y sostenible.',
+        explanation: 'Cuidar entre todos los espacios verdes permite disfrutar de un entorno agradable todo el año.',
+        hasTransfer: true,
+        hardQuestion: '¿Qué función ambiental clave cumplen los árboles urbanos en verano?',
+        hardOptions: ['Aumentan el ruido del tráfico', 'Reducen el efecto isla de calor dando sombra y humedad', 'Bloquean el oxígeno del parque', 'Atraen el humo de los coches'],
+        hardCorrectIndex: 1,
+        hardHint: 'Piensa en cómo se siente sentarse bajo un árbol un día caluroso.',
+        hardExplanation: 'Los árboles pueden reducir la temperatura ambiente local varios grados gracias a la sombra y la evapotranspiración.'
+      },
+      {
+        id: 'parada-4',
+        title: 'Paso de las Vías Antiguas',
+        description: 'Antiguo cruce ferroviario donde se escuchaba el silbato de las locomotoras de vapor al caer la tarde.',
+        lat: 41.3856,
+        lng: 2.1842,
+        radius: 40,
+        question: '¿Qué sonido clásico anunciaba la salida de un tren antiguo?',
+        options: ['El silbato del jefe de estación', 'Una bocina de barco', 'El timbre de un recreo escolar', 'El canto de un gallo'],
+        correctIndex: 0,
+        hint: 'También puedes comprarlo en la Cantina del Tren.',
+        explanation: 'El silbato del jefe de estación y la campana de andén eran las señales clásicas para emprender la marcha.',
+        hasTransfer: false
+      },
+      {
+        id: 'parada-5',
+        title: 'Vagón Restaurante (Cantina)',
+        description: 'Una parada breve para reponer fuerzas, tomar un café caliente y compartir anécdotas con otros pasajeros.',
+        lat: 41.3849,
+        lng: 2.1839,
+        radius: 40,
+        question: '¿Dónde puedes gastar tus monedas acumuladas durante esta ruta?',
+        options: ['En ningún sitio, no sirven', 'En la Cantina del Tren y en pistas del revisor', 'Solo al final del año', 'En la gasolinera del puerto'],
+        correctIndex: 1,
+        hint: 'Mira el botón dorado en tu billete virtual.',
+        explanation: 'Con tus monedas puedes pedir pistas al revisor o llevarte recuerdos virtuales de la Cantina.',
+        hasTransfer: false
+      },
+      {
+        id: 'parada-6',
+        title: 'Mercado y Comercios (Transbordo)',
+        description: 'Calles con vida propia gracias a las tiendas del barrio. ¡Bifurcación hacia Vía Tranquila o Vía Exprés!',
+        lat: 41.3844,
+        lng: 2.1846,
+        radius: 40,
+        question: '¿Qué ventaja principal tiene comprar en el comercio de proximidad del barrio?',
+        options: ['Que siempre hay que coger un vuelo', 'Fortalece la economía local y ofrece trato cercano', 'Que no se conoce a nadie', 'Que cierra todos los días laborables'],
+        correctIndex: 1,
+        hint: 'Es clave para mantener las calles iluminadas y vivas.',
+        explanation: 'El comercio de barrio da vida a las calles y construye una comunidad más unida.',
+        hasTransfer: true,
+        hardQuestion: '¿Por qué el comercio local suele tener menor huella de carbono que la compra de larga distancia?',
+        hardOptions: ['Porque solo vende productos congelados', 'Porque reduce los kilómetros de transporte y embalajes', 'Porque no usa bolsas', 'Porque solo abre de noche'],
+        hardCorrectIndex: 1,
+        hardHint: 'Piensa en el recorrido que hace un producto hasta llegar a tu casa.',
+        hardExplanation: 'Comprar cerca acorta la cadena de suministro, reduce emisiones de transporte y apoya el empleo del barrio.'
+      },
+      {
+        id: 'parada-7',
+        title: 'Mirador de la Locomotora',
+        description: 'Un rincón perfecto para hacer una foto de recuerdo antes de encarar la recta final de la ruta.',
+        lat: 41.3838,
+        lng: 2.1851,
+        radius: 45,
+        question: '¿Qué combustible impulsaba históricamente a las primeras locomotoras de vapor?',
+        options: ['Paneles solares', 'Carbón y agua para generar vapor', 'Baterías de reloj', 'Viento con velas'],
+        correctIndex: 1,
+        hint: 'Por eso salía tanto humo por la chimenea del logo.',
+        explanation: 'Las locomotoras clásicas quemaban carbón para calentar agua y producir vapor a presión.',
+        hasTransfer: false
+      },
+      {
+        id: 'parada-8',
+        title: 'Terminal Can Mulà (Meta)',
+        description: '¡Última estación del recorrido! Sella tu billete final y recoge tu Diploma Oficial de la Associació de Veïns.',
+        lat: 41.3832,
+        lng: 2.1858,
+        radius: 45,
+        question: '¿Cuál es el rango más alto que puedes conseguir en el Diploma Oficial de Can Mulà?',
+        options: ['Viajero Distrído', 'Aprendiz de Fogonero', 'Revisor de Primera', 'Jefe de Estación de Can Mulà'],
+        correctIndex: 3,
+        hint: 'Es el máximo responsable de toda la estación.',
+        explanation: '¡Enhorabuena por llegar al final del trayecto! Con 7 u 8 aciertos obtienes el título de Jefe de Estación de Can Mulà.',
+        hasTransfer: false
+      }
+    ];
+
+    // Retos exprés para el evento aleatorio "Huelga o Avería en la vía"
+    const STRIKE_CHALLENGES = [
+      {
+        q: '¿De qué color suele ser la señal de vía libre en un semáforo ferroviario?',
+        opts: ['Verde', 'Morado', 'Negro'],
+        ok: 0
+      },
+      {
+        q: '¿Cómo se llama la persona encargada de revisar los billetes a bordo?',
+        opts: ['Maquinista', 'Revisor / Interventor', 'Azafato de puerto'],
+        ok: 1
+      },
+      {
+        q: '¿Qué elemento une los vagones entre sí para formar un tren?',
+        opts: ['Cuerdas de tender', 'Enganches / topes metálicos', 'Cinta adhesiva'],
+        ok: 1
+      }
+    ];
+
+    // Artículos de la Cantina y Tienda del Tren con efectos reales en partida
+    const TRAIN_SHOP_ITEMS = [
+      {
+        id: 'cafe',
+        icon: '☕',
+        name: 'Café del Vagón Restaurante',
+        price: 25,
+        perkLabel: '+10 🪙 extra en cada acierto',
+        perkType: 'bonus_coin',
+        desc: 'Despierta la mente: suma +10 monedas extra cada vez que piques el billete.'
+      },
+      {
+        id: 'silbato',
+        icon: '🎶',
+        name: 'Silbato de Jefe de Estación',
+        price: 45,
+        perkLabel: 'Despeja 1 avería gratis',
+        perkType: 'strike_pass',
+        desc: 'Permite resolver una Huelga o Avería sin pagar taxi y con +10 monedas de propina.'
+      },
+      {
+        id: 'gorra',
+        icon: '🧢',
+        name: 'Gorra Oficial de Revisor',
+        price: 70,
+        perkLabel: 'Pistas a mitad de precio (5 🪙)',
+        perkType: 'half_hint',
+        desc: 'Impones respeto a bordo: las pistas del revisor te cuestan solo 5 monedas.'
+      },
+      {
+        id: 'insignia',
+        icon: '🏅',
+        name: 'Insignia de Can Mulà',
+        price: 110,
+        perkLabel: 'Escudo anti-multa (1 fallo)',
+        perkType: 'fine_shield',
+        desc: 'Cobertura vecinal: absorbe la primera multa del revisor para que no pierdas monedas.'
+      }
+    ];
+
+    // Estado global
+    let checkpoints = [];
+    let progress = {}; // { [id]: { completed, correct, selectedIndex, track } }
+    let ticket = {
+      name: '',
+      code: '',
+      coins: 100,
+      ownedItems: [],
+      unlockedHints: [],
+      usedStrikePass: false,
+      usedFineShield: false
+    };
+    let gpsWatchId = null;
+    let activeStopId = null;
+    let activeTrack = 'normal'; // 'normal' | 'easy' | 'hard'
+    let pendingStopAfterStrike = null;
+    let activeStrikeChallenge = null;
+
+    // Variables del mapa interactivo (Leaflet)
+    let routeMap = null;
+    let mapMarkersLayer = null;
+    let userLocationMarker = null;
+
+    // =========================================================================
+    // MAPA INTERACTIVO (LEAFLET + OPENSTREETMAP)
+    // =========================================================================
+    function initOrUpdateMap() {
+      const mapEl = document.getElementById('routeMap');
+      if (!mapEl || typeof L === 'undefined') return;
+
+      if (!routeMap) {
+        routeMap = L.map('routeMap', { scrollWheelZoom: false }).setView([41.3849, 2.1848], 16);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap',
+          maxZoom: 19
+        }).addTo(routeMap);
+        mapMarkersLayer = L.layerGroup().addTo(routeMap);
+      }
+
+      mapMarkersLayer.clearLayers();
+      const bounds = [];
+      const linePoints = [];
+
+      checkpoints.forEach((cp, idx) => {
+        const lat = Number(cp.lat);
+        const lng = Number(cp.lng);
+        if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+        const pos = [lat, lng];
+        bounds.push(pos);
+        linePoints.push(pos);
+
+        const st = progress[cp.id];
+        const isDone = st?.completed;
+        const isOk = st?.correct;
+        const color = isDone ? (isOk ? '#1f7a5a' : '#a63434') : '#0d2b45';
+
+        // Radio GPS de la parada
+        L.circle(pos, {
+          radius: Number(cp.radius) || 40,
+          color,
+          fillColor: color,
+          fillOpacity: 0.1,
+          weight: 1.5,
+          dashArray: '4 4'
+        }).addTo(mapMarkersLayer);
+
+        // Marcador numerado con estilo ferroviario
+        const icon = L.divIcon({
+          className: 'custom-station-marker',
+          html: `<div style="width:28px;height:28px;border-radius:9999px;background:${color};border:2px solid #c89d54;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${isDone ? (isOk ? '✓' : '!') : idx + 1}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+
+        const marker = L.marker(pos, { icon }).addTo(mapMarkersLayer);
+        marker.bindPopup(`
+          <div style="font-family:Inter,sans-serif;min-width:170px;">
+            <p style="font-size:10px;font-weight:700;text-transform:uppercase;color:#a37b36;margin:0 0 2px 0;">Estación ${idx + 1}</p>
+            <p style="font-size:13px;font-weight:700;color:#0d2b45;margin:0 0 6px 0;">${escapeHtml(cp.title)}</p>
+            <button
+              type="button"
+              onclick="enterStation('${cp.id}')"
+              style="width:100%;padding:6px 10px;border:none;border-radius:8px;background:#0d2b45;color:#fff;font-size:12px;font-weight:600;cursor:pointer;"
+            >${isDone ? 'Ver pregunta' : 'Entrar en parada'}</button>
+          </div>
+        `);
+      });
+
+      // Línea discontinua uniendo las paradas en orden
+      if (linePoints.length > 1) {
+        L.polyline(linePoints, {
+          color: '#c89d54',
+          weight: 3,
+          dashArray: '6 8',
+          opacity: 0.9
+        }).addTo(mapMarkersLayer);
+      }
+
+      if (bounds.length > 0 && !userLocationMarker) {
+        routeMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 17 });
+      }
+      setTimeout(() => routeMap.invalidateSize(), 150);
+    }
+
+    function centerMapOnStops() {
+      if (!routeMap || checkpoints.length === 0) return;
+      const bounds = checkpoints
+        .map(cp => [Number(cp.lat), Number(cp.lng)])
+        .filter(([lat, lng]) => !Number.isNaN(lat) && !Number.isNaN(lng));
+      if (bounds.length > 0) {
+        routeMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 17 });
+      }
+    }
+
+    // =========================================================================
+    // SONIDO DE SILBATO SUAVE (WEB AUDIO API)
+    // =========================================================================
+    function playWhistleSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        const playTone = (freq, start, dur, vol) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(vol, start + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.02);
+        };
+
+        // Acorde suave de silbato de locomotora clásica (dos notas)
+        playTone(587.33, now, 0.35, 0.06);
+        playTone(739.99, now, 0.35, 0.04);
+        playTone(587.33, now + 0.42, 0.55, 0.06);
+        playTone(739.99, now + 0.42, 0.55, 0.04);
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    async function initApp() {
+      loadProgress();
+      loadTicket();
+      await loadCheckpoints();
+      renderAll();
+    }
+
+    async function loadCheckpoints() {
+      const badge = document.getElementById('dataSourceBadge');
+      try {
+        const localRaw = localStorage.getItem(STORAGE_KEY_DATA);
+        if (localRaw) {
+          const parsed = JSON.parse(localRaw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            checkpoints = parsed;
+            badge.textContent = 'Versión guardada localmente';
+            return;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const resp = await fetch('./preguntas.json', { cache: 'no-store' });
+        if (resp.ok) {
+          const json = await resp.json();
+          if (Array.isArray(json) && json.length > 0) {
+            checkpoints = json;
+            badge.textContent = 'Cargado desde preguntas.json (GitHub)';
+            return;
+          }
+        }
+      } catch (_) {}
+
+      checkpoints = JSON.parse(JSON.stringify(DEFAULT_CHECKPOINTS));
+      badge.textContent = '8 paradas iniciales cargadas';
+    }
+
+    function saveCheckpointsToStorage() {
+      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(checkpoints));
+      document.getElementById('dataSourceBadge').textContent = 'Cambios guardados en este navegador';
+    }
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PROGRESS);
+        if (raw) progress = JSON.parse(raw) || {};
+      } catch (_) { progress = {}; }
+    }
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(progress));
+    }
+
+    function loadTicket() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_TICKET);
+        if (raw) {
+          ticket = Object.assign(
+            { name: '', code: '', coins: 100, ownedItems: [], unlockedHints: [], usedStrikePass: false, usedFineShield: false },
+            JSON.parse(raw)
+          );
+        }
+      } catch (_) {}
+    }
+    function saveTicket() {
+      localStorage.setItem(STORAGE_KEY_TICKET, JSON.stringify(ticket));
+    }
+
+    function hasPerk(perkType) {
+      const item = TRAIN_SHOP_ITEMS.find(i => i.perkType === perkType);
+      return Boolean(item && ticket.ownedItems.includes(item.id));
+    }
+
+    function getHintCost() {
+      return hasPerk('half_hint') ? 5 : 10;
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN ENTRE MODOS
+    // =========================================================================
+    function switchMode(mode) {
+      const isPlay = mode === 'play';
+      document.getElementById('viewPlay').classList.toggle('hidden', !isPlay);
+      document.getElementById('viewEdit').classList.toggle('hidden', isPlay);
+
+      const tabPlay = document.getElementById('tabPlay');
+      const tabEdit = document.getElementById('tabEdit');
+
+      tabPlay.className = isPlay
+        ? 'flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-navy text-white shadow-sm'
+        : 'flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-navy/75 hover:text-navy hover:bg-white/70';
+
+      tabEdit.className = !isPlay
+        ? 'flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-navy text-white shadow-sm'
+        : 'flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-navy/75 hover:text-navy hover:bg-white/70';
+
+      if (isPlay && routeMap) {
+        setTimeout(() => routeMap.invalidateSize(), 150);
+      }
+    }
+
+    // =========================================================================
+    // TAQUILLA Y BILLETE VIRTUAL PICADO
+    // =========================================================================
+    function buyTrainTicket() {
+      const input = document.getElementById('passengerNameInput');
+      const name = (input.value || '').trim() || 'Viajero/a';
+      ticket = {
+        name,
+        code: 'EFCM-' + Math.floor(1000 + Math.random() * 9000),
+        coins: 100,
+        ownedItems: [],
+        unlockedHints: []
+      };
+      saveTicket();
+      renderAll();
+      playWhistleSound();
+
+      // Mostrar banner animado "¡Pasajeros al tren!"
+      const banner = document.getElementById('passengersBanner');
+      document.getElementById('passengersBannerSub').textContent = `Billete ${ticket.code} sellado para ${name}. ¡Buen viaje!`;
+      banner.classList.remove('hidden');
+      setTimeout(() => banner.classList.add('hidden'), 3300);
+    }
+
+    function changePassenger() {
+      ticket.name = '';
+      ticket.code = '';
+      saveTicket();
+      renderAll();
+    }
+
+    function getRankName(correctCount) {
+      if (correctCount >= 7) return 'Jefe de Estación de Can Mulà';
+      if (correctCount >= 5) return 'Revisor de Primera';
+      return 'Aprendiz de Fogonero';
+    }
+
+    function renderTicketAndStats() {
+      const total = checkpoints.length;
+      const completedCount = checkpoints.filter(cp => progress[cp.id]?.completed).length;
+      const correctCount = checkpoints.filter(cp => progress[cp.id]?.correct).length;
+
+      document.getElementById('headerProgressCount').textContent = `${completedCount} / ${total}`;
+      document.getElementById('headerCoinsCount').textContent = `${ticket.coins} 🪙`;
+      document.getElementById('headerScoreCount').textContent = `${correctCount} pts`;
+
+      const hasTicket = Boolean(ticket.name);
+      document.getElementById('ticketBuyForm').classList.toggle('hidden', hasTicket);
+      document.getElementById('ticketActiveActions').classList.toggle('hidden', !hasTicket);
+      document.getElementById('ticketCodeBadge').textContent = hasTicket ? `N.º ${ticket.code}` : 'N.º ---';
+
+      if (hasTicket) {
+        document.getElementById('ticketPassengerTitle').textContent = `Billete de ${ticket.name}`;
+        document.getElementById('ticketPassengerSub').innerHTML = `Saldo actual: <strong class="text-brass-light">${ticket.coins} 🪙</strong> · ¡Colecciona los 8 sellos picados para tu diploma!`;
+      } else {
+        document.getElementById('ticketPassengerTitle').textContent = '¡Compra tu billete en taquilla para empezar!';
+        document.getElementById('ticketPassengerSub').innerHTML = 'Introduce tu nombre para sellar tu billete. Empiezas con <strong>100 monedas</strong> para pistas, taxis alternativos y recuerdos en la cantina.';
+      }
+
+      const nextStop = checkpoints.find(cp => !progress[cp.id]?.completed);
+      document.getElementById('nextStopAnnouncement').innerHTML = nextStop
+        ? `📢 <strong>Propera parada:</strong> ${escapeHtml(nextStop.title)}`
+        : '🏁 <strong>Fin de trayecto:</strong> ¡Ruta completada!';
+
+      // Render 8 casillas picadas del billete
+      const punchGrid = document.getElementById('ticketPunchGrid');
+      const itemsToShow = checkpoints.slice(0, 8);
+      punchGrid.innerHTML = itemsToShow.map((cp, idx) => {
+        const st = progress[cp.id];
+        const isOk = st?.completed && st?.correct;
+        const isFail = st?.completed && !st?.correct;
+        return `
+          <div class="relative rounded-xl border ${
+            isOk
+              ? 'border-emerald-400/70 bg-emeraldOk/25'
+              : isFail
+                ? 'border-stationRed/70 bg-stationRed/25'
+                : 'border-white/20 bg-white/5'
+          } px-2 py-2.5 text-center flex flex-col items-center justify-center min-h-[58px]">
+            ${isOk ? '<span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full punch-hole border border-brass/50"></span>' : ''}
+            <span class="text-[10px] font-bold text-brass-light">P${idx + 1}</span>
+            <span class="text-[10px] font-bold uppercase leading-tight mt-0.5 ${
+              isOk ? 'text-emerald-300' : isFail ? 'text-red-300' : 'text-white/50'
+            }">
+              ${isOk ? 'ESTACIÓ OK' : isFail ? 'FALLADA' : '—'}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      // Recuerdos comprados
+      const ownedNames = ticket.ownedItems
+        .map(id => TRAIN_SHOP_ITEMS.find(i => i.id === id))
+        .filter(Boolean)
+        .map(i => `${i.icon} ${i.name}`);
+      document.getElementById('ownedItemsSummary').textContent = ownedNames.length > 0
+        ? `Mochila: ${ownedNames.join(' · ')}`
+        : 'Mochila de recuerdos: ninguno todavía.';
+
+      // Badges de ventajas activas en la cantina
+      const perks = [];
+      if (hasPerk('bonus_coin')) perks.push('☕ +10 🪙/acierto');
+      if (hasPerk('strike_pass') && !ticket.usedStrikePass) perks.push('🎶 Pase avería listo');
+      if (hasPerk('half_hint')) perks.push('🧢 Pistas a 5 🪙');
+      if (hasPerk('fine_shield') && !ticket.usedFineShield) perks.push('🏅 Escudo anti-multa activo');
+      document.getElementById('activePerksBar').innerHTML = perks.length
+        ? perks.map(p => `<span class="px-2 py-0.5 rounded-full bg-brass/20 border border-brass/40 text-brass-light font-semibold">${p}</span>`).join('')
+        : '<span class="text-slate-400">Sin ventajas activas: visita la Cantina del Tren para ganar ventaja.</span>';
+
+      document.getElementById('ticketRankPreview').textContent = `Rango actual: ${getRankName(correctCount)}`;
+    }
+
+    // =========================================================================
+    // RENDERIZADO GENERAL DE RUTA
+    // =========================================================================
+    function renderAll() {
+      renderTicketAndStats();
+      renderPlayView();
+      renderEditorList();
+      initOrUpdateMap();
+    }
+
+    function renderPlayView() {
+      const total = checkpoints.length;
+      const completedCount = checkpoints.filter(cp => progress[cp.id]?.completed).length;
+      const correctCount = checkpoints.filter(cp => progress[cp.id]?.correct).length;
+      const pct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+
+      document.getElementById('linePercentText').textContent = `${pct}% completado`;
+
+      // Línea visual de estaciones
+      const lineContainer = document.getElementById('railwayLineContainer');
+      if (total === 0) {
+        lineContainer.innerHTML = '<p class="text-sm text-navy/60">No hay paradas configuradas.</p>';
+      } else {
+        const trackPct = total <= 1 ? 0 : Math.min(100, (completedCount / total) * 100);
+        const nodes = checkpoints.map((cp, idx) => {
+          const st = progress[cp.id];
+          const isDone = st?.completed;
+          const isOk = st?.correct;
+          const circleCls = isDone
+            ? (isOk ? 'bg-emeraldOk border-emeraldOk text-white' : 'bg-stationRed border-stationRed text-white')
+            : 'bg-white border-navy/35 text-navy hover:border-brass';
+
+          return `
+            <button onclick="enterStation('${cp.id}')" class="relative z-10 flex flex-col items-center group w-24 shrink-0 focus:outline-none">
+              <div class="w-10 h-10 rounded-full border-[3px] flex items-center justify-center font-bold text-xs transition-transform group-hover:scale-110 shadow-sm ${circleCls}">
+                ${isDone ? (isOk ? '✓' : '!') : idx + 1}
+              </div>
+              <span class="mt-1.5 text-[11px] font-semibold text-navy text-center leading-tight line-clamp-2 group-hover:text-brass-dark">
+                ${escapeHtml(cp.title)}
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        lineContainer.innerHTML = `
+          <div class="absolute left-10 right-10 top-[27px] h-1.5 bg-navy/15 rounded-full"></div>
+          <div class="absolute left-10 top-[27px] h-1.5 bg-brass rounded-full transition-all duration-500" style="width: calc(${trackPct}% - 20px); max-width: calc(100% - 80px);"></div>
+          ${nodes}
+        `;
+      }
+
+      // Banner de fin de trayecto
+      const compBanner = document.getElementById('completionBanner');
+      if (total > 0 && completedCount === total) {
+        compBanner.classList.remove('hidden');
+        document.getElementById('completionSummary').textContent =
+          `Has conseguido ${correctCount} de ${total} aciertos y terminas con ${ticket.coins} 🪙. Rango obtenido: ${getRankName(correctCount)}.`;
+      } else {
+        compBanner.classList.add('hidden');
+      }
+
+      // Tarjetas de paradas
+      const grid = document.getElementById('checkpointsGrid');
+      grid.innerHTML = checkpoints.map((cp, idx) => {
+        const st = progress[cp.id];
+        const isDone = st?.completed;
+        const isOk = st?.correct;
+        const badge = isDone
+          ? (isOk
+              ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emeraldOk/15 text-emeraldOk">✓ Picada</span>'
+              : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-stationRed/15 text-stationRed">Respondida</span>')
+          : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brass/15 text-brass-dark">Pendiente</span>';
+
+        return `
+          <article class="bg-white rounded-2xl shadow-card border ${isDone ? 'border-emeraldOk/30' : 'border-navy/10'} p-5 flex flex-col justify-between gap-4 hover:shadow-lg transition">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-navy/50">Estación ${idx + 1} ${cp.hasTransfer ? '· 🔀 Transbordo' : ''}</span>
+                ${badge}
+              </div>
+              <h4 class="font-serifTitle text-xl font-bold text-navy">${escapeHtml(cp.title)}</h4>
+              <p class="text-sm text-navy/75 leading-relaxed">${escapeHtml(cp.description)}</p>
+              <div class="inline-flex items-center gap-1.5 text-xs text-navy/60 bg-cream px-2.5 py-1 rounded-lg border border-navy/10">
+                <span>📍</span>
+                <span>${Number(cp.lat).toFixed(4)}, ${Number(cp.lng).toFixed(4)}</span>
+                <span class="text-navy/30">|</span>
+                <span>Radio ${cp.radius} m</span>
+              </div>
+            </div>
+            <button
+              onclick="enterStation('${cp.id}')"
+              class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition active:scale-95 ${
+                isDone
+                  ? 'bg-cream text-navy hover:bg-navy/10 border border-navy/15'
+                  : 'bg-navy text-white hover:bg-navy-light shadow-sm'
+              }"
+            >
+              ${isDone ? 'Ver pregunta de nuevo' : 'Simular llegada'}
+            </button>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // FLUJO DE ENTRADA A UNA ESTACIÓN (AVERÍA 25% -> TRANSBORDO -> PREGUNTA)
+    // =========================================================================
+    function enterStation(stopId, skipStrikeCheck = false) {
+      const cp = checkpoints.find(c => c.id === stopId);
+      if (!cp) return;
+      const alreadyDone = Boolean(progress[stopId]?.completed);
+
+      // Evento aleatorio de huelga/avería (25% de probabilidad si no está completada)
+      if (!skipStrikeCheck && !alreadyDone && Math.random() < 0.25) {
+        openStrikeModal(stopId);
+        return;
+      }
+
+      // Cambio de vía / Transbordo
+      if (!alreadyDone && cp.hasTransfer && cp.hardQuestion) {
+        activeStopId = stopId;
+        document.getElementById('transferStopTitle').textContent = cp.title;
+        document.getElementById('transferModal').classList.remove('hidden');
+        return;
+      }
+
+      openQuizModal(stopId, alreadyDone ? (progress[stopId].track || 'normal') : 'normal');
+    }
+
+    // Huelga o Avería
+    function triggerRandomStrikePreview() {
+      const nextStop = checkpoints.find(cp => !progress[cp.id]?.completed) || checkpoints[0];
+      if (!nextStop) return;
+      openStrikeModal(nextStop.id);
+    }
+
+    function openStrikeModal(stopId) {
+      pendingStopAfterStrike = stopId;
+      const cp = checkpoints.find(c => c.id === stopId);
+      document.getElementById('strikeStopName').textContent = cp ? cp.title : 'la estación';
+      document.getElementById('strikeOptionsStep').classList.remove('hidden');
+      document.getElementById('strikeQuizStep').classList.add('hidden');
+      const btnPass = document.getElementById('btnUseStrikePass');
+      btnPass.classList.toggle('hidden', !(hasPerk('strike_pass') && !ticket.usedStrikePass));
+      document.getElementById('strikeModal').classList.remove('hidden');
+    }
+
+    function useStrikePassItem() {
+      if (!(hasPerk('strike_pass') && !ticket.usedStrikePass)) return;
+      ticket.usedStrikePass = true;
+      ticket.coins += 10;
+      saveTicket();
+      renderTicketAndStats();
+      const targetId = pendingStopAfterStrike;
+      closeStrikeModal();
+      showToast('¡Silbato usado! Vía libre y +10 🪙 de propina.', 'success');
+      if (targetId) enterStation(targetId, true);
+    }
+
+    function startStrikeChallenge() {
+      activeStrikeChallenge = STRIKE_CHALLENGES[Math.floor(Math.random() * STRIKE_CHALLENGES.length)];
+      document.getElementById('strikeOptionsStep').classList.add('hidden');
+      document.getElementById('strikeQuizStep').classList.remove('hidden');
+      document.getElementById('strikeQuestionText').textContent = activeStrikeChallenge.q;
+      document.getElementById('strikeAnswerButtons').innerHTML = activeStrikeChallenge.opts.map((opt, idx) => `
+        <button
+          onclick="resolveStrikeChallenge(${idx})"
+          class="w-full text-left px-4 py-2.5 rounded-xl border border-navy/20 bg-cream hover:border-brass font-medium text-sm text-navy transition"
+        >${escapeHtml(opt)}</button>
+      `).join('');
+    }
+
+    function resolveStrikeChallenge(selectedIdx) {
+      const targetId = pendingStopAfterStrike;
+      if (selectedIdx === activeStrikeChallenge.ok) {
+        ticket.coins += 15;
+        saveTicket();
+        renderTicketAndStats();
+        showToast('¡Avería resuelta! +15 🪙 y vía despejada', 'success');
+      } else {
+        showToast('No acertaste el reto exprés, pero la vía se ha reabierto.', 'info');
+      }
+      closeStrikeModal();
+      if (targetId) enterStation(targetId, true);
+    }
+
+    function closeStrikeModal() {
+      document.getElementById('strikeModal').classList.add('hidden');
+      pendingStopAfterStrike = null;
+    }
+
+    function payAlternativeTaxi() {
+      const targetId = pendingStopAfterStrike;
+      if (ticket.coins < 25) {
+        showToast('No tienes 25 🪙 para el taxi. ¡Prueba el reto exprés!', 'error');
+        return;
+      }
+      ticket.coins -= 25;
+      saveTicket();
+      renderTicketAndStats();
+      closeStrikeModal();
+      showToast('Taxi alternativo pagado (-25 🪙). ¡Llegaste a la parada!', 'info');
+      if (targetId) enterStation(targetId, true);
+    }
+
+    // Transbordo
+    function closeTransferModal() {
+      document.getElementById('transferModal').classList.add('hidden');
+    }
+
+    function selectTransferTrack(track) {
+      closeTransferModal();
+      if (activeStopId) openQuizModal(activeStopId, track);
+    }
+
+    function closeQuizModal() {
+      document.getElementById('quizModal').classList.add('hidden');
+      activeStopId = null;
+    }
+
+    function selectTransferTrack(track) {
+      closeTransferModal();
+      if (activeStopId) openQuizModal(activeStopId, track);
+    }
+
+    // =========================================================================
+    // MODAL DE PREGUNTA
+    // =========================================================================
+    function openQuizModal(stopId, track = 'normal') {
+      const idx = checkpoints.findIndex(c => c.id === stopId);
+      if (idx === -1) return;
+      const cp = checkpoints[idx];
+      activeStopId = stopId;
+      activeTrack = track;
+
+      const isHard = track === 'hard' && cp.hardQuestion;
+      const reward = isHard ? 60 : (track === 'easy' ? 20 : 30);
+
+      document.getElementById('modalStopBadge').textContent = `👮 ¡Propera parada! El revisor te ha pillado · Estación ${idx + 1}`;
+      document.getElementById('modalTitle').textContent = cp.title;
+      document.getElementById('modalDescription').textContent = cp.description;
+      document.getElementById('modalQuestion').textContent = isHard ? cp.hardQuestion : cp.question;
+      document.getElementById('modalRewardTag').textContent = `+${reward} 🪙`;
+
+      const hint = isHard ? cp.hardHint : cp.hint;
+      const hintKey = `${cp.id}_${track}`;
+      const hintCost = getHintCost();
+      const hintWrap = document.getElementById('modalHintWrapper');
+      const hintText = document.getElementById('modalHintText');
+      if (hint && hint.trim()) {
+        const unlocked = ticket.unlockedHints.includes(hintKey);
+        hintWrap.classList.remove('hidden');
+        hintText.classList.toggle('hidden', !unlocked);
+        hintText.textContent = hint;
+        document.getElementById('hintToggleLabel').textContent = unlocked
+          ? 'Pista del revisor desbloqueada'
+          : `Comprar pista al revisor (-${hintCost} 🪙)`;
+      } else {
+        hintWrap.classList.add('hidden');
+      }
+
+      const opts = isHard ? cp.hardOptions : cp.options;
+      const letters = ['A', 'B', 'C', 'D'];
+      document.getElementById('modalOptions').innerHTML = opts.map((opt, optIdx) => `
+        <button
+          id="optBtn_${optIdx}"
+          type="button"
+          onclick="answerQuestion(${optIdx})"
+          class="w-full text-left px-4 py-3 rounded-xl border-2 border-navy/15 bg-cream/40 hover:bg-cream hover:border-brass transition flex items-center gap-3 font-medium text-sm text-navy"
+        >
+          <span class="w-7 h-7 rounded-lg bg-white border border-navy/15 flex items-center justify-center font-bold text-xs shrink-0">${letters[optIdx] || optIdx + 1}</span>
+          <span>${escapeHtml(opt)}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('modalFeedback').classList.add('hidden');
+      document.getElementById('stampFeedbackAnim').classList.add('hidden');
+
+      const saved = progress[cp.id];
+      if (saved && saved.completed) {
+        applyAnswerFeedback(cp, saved.selectedIndex, saved.track || 'normal', false);
+      }
+
+      document.getElementById('quizModal').classList.remove('hidden');
+    }
+
+    function toggleModalHint() {
+      if (!activeStopId) return;
+      const hintKey = `${activeStopId}_${activeTrack}`;
+      const el = document.getElementById('modalHintText');
+      const label = document.getElementById('hintToggleLabel');
+      const hintCost = getHintCost();
+
+      if (!ticket.unlockedHints.includes(hintKey)) {
+        if (ticket.coins < hintCost) {
+          showToast(`Necesitas ${hintCost} 🪙 para comprar la pista.`, 'error');
+          return;
+        }
+        ticket.coins -= hintCost;
+        ticket.unlockedHints.push(hintKey);
+        saveTicket();
+        renderTicketAndStats();
+        showToast(`Pista comprada al revisor (-${hintCost} 🪙)`, 'info');
+      }
+
+      const hidden = el.classList.contains('hidden');
+      el.classList.toggle('hidden');
+      label.textContent = hidden ? 'Ocultar pista del revisor' : 'Ver pista del revisor';
+    }
+
+    function answerQuestion(selectedIndex) {
+      const cp = checkpoints.find(c => c.id === activeStopId);
+      if (!cp) return;
+      const alreadyDone = Boolean(progress[cp.id]?.completed);
+      const isHard = activeTrack === 'hard' && cp.hardQuestion;
+      const correctIdx = Number(isHard ? cp.hardCorrectIndex : cp.correctIndex);
+      const isCorrect = selectedIndex === correctIdx;
+      const baseReward = isHard ? 60 : (activeTrack === 'easy' ? 20 : 30);
+      const bonusCoin = isCorrect && hasPerk('bonus_coin') ? 10 : 0;
+      const reward = baseReward + bonusCoin;
+      let shieldUsedNow = false;
+
+      if (!alreadyDone) {
+        if (isCorrect) {
+          ticket.coins += reward;
+        } else if (hasPerk('fine_shield') && !ticket.usedFineShield) {
+          ticket.usedFineShield = true;
+          shieldUsedNow = true;
+        } else {
+          ticket.coins = Math.max(0, ticket.coins - 15);
+        }
+        saveTicket();
+      }
+
+      progress[cp.id] = {
+        completed: true,
+        correct: isCorrect,
+        selectedIndex,
+        track: activeTrack,
+        shieldUsedNow
+      };
+      saveProgress();
+      applyAnswerFeedback(cp, selectedIndex, activeTrack, !alreadyDone);
+      renderAll();
+    }
+
+    function applyAnswerFeedback(cp, selectedIndex, track, animateStamp) {
+      const isHard = track === 'hard' && cp.hardQuestion;
+      const opts = isHard ? cp.hardOptions : cp.options;
+      const correctIdx = Number(isHard ? cp.hardCorrectIndex : cp.correctIndex);
+      const baseReward = isHard ? 60 : (track === 'easy' ? 20 : 30);
+      const bonusCoin = hasPerk('bonus_coin') ? 10 : 0;
+      const reward = baseReward + bonusCoin;
+      const isCorrect = selectedIndex === correctIdx;
+      const saved = progress[cp.id];
+
+      opts.forEach((_, idx) => {
+        const btn = document.getElementById(`optBtn_${idx}`);
+        if (!btn) return;
+        btn.disabled = true;
+        if (idx === correctIdx) {
+          btn.className = 'w-full text-left px-4 py-3 rounded-xl border-2 border-emeraldOk bg-emeraldOk/10 flex items-center gap-3 font-semibold text-sm text-emeraldOk';
+        } else if (idx === selectedIndex && !isCorrect) {
+          btn.className = 'w-full text-left px-4 py-3 rounded-xl border-2 border-stationRed bg-stationRed/10 flex items-center gap-3 font-semibold text-sm text-stationRed';
+        } else {
+          btn.className = 'w-full text-left px-4 py-3 rounded-xl border border-navy/10 bg-cream/30 flex items-center gap-3 text-sm text-navy/50 opacity-70';
+        }
+      });
+
+      const stampEl = document.getElementById('stampFeedbackAnim');
+      stampEl.classList.toggle('hidden', !isCorrect);
+
+      const fb = document.getElementById('modalFeedback');
+      const fbTitle = document.getElementById('modalFeedbackTitle');
+      const fbText = document.getElementById('modalFeedbackText');
+      fb.classList.remove('hidden');
+
+      if (isCorrect) {
+        fb.className = 'rounded-2xl p-4 border border-emeraldOk/30 bg-emeraldOk/10 text-sm space-y-1 animate-fadeIn';
+        fbTitle.className = 'font-bold text-base text-emeraldOk';
+        fbTitle.textContent = bonusCoin > 0
+          ? `¡Billete picado! +${reward} 🪙 (incluye +10 🪙 del Café) y +1 punto`
+          : `¡Billete picado! +${reward} 🪙 y +1 punto`;
+      } else if (saved?.shieldUsedNow) {
+        fb.className = 'rounded-2xl p-4 border border-brass/50 bg-brass/10 text-sm space-y-1 animate-fadeIn';
+        fbTitle.className = 'font-bold text-base text-navy';
+        fbTitle.textContent = '🏅 ¡Escudo de Can Mulà activado! Multa evitada (0 🪙)';
+      } else {
+        fb.className = 'rounded-2xl p-4 border border-stationRed/30 bg-stationRed/10 text-sm space-y-1 animate-fadeIn';
+        fbTitle.className = 'font-bold text-base text-stationRed';
+        fbTitle.textContent = '¡Multa del revisor! -15 🪙';
+      }
+      fbText.className = 'text-navy/85 leading-relaxed';
+      fbText.textContent = (isHard ? cp.hardExplanation : cp.explanation) || '¡Gracias por responder!';
+
+      if (animateStamp && isCorrect) playWhistleSound();
+    }
+
+    function resetProgress() {
+      progress = {};
+      ticket.coins = 100;
+      ticket.unlockedHints = [];
+      ticket.usedStrikePass = false;
+      ticket.usedFineShield = false;
+      saveProgress();
+      saveTicket();
+      renderAll();
+      showToast('Viaje reiniciado. ¡Vuelves a tener 100 🪙!', 'info');
+    }
+
+    // =========================================================================
+    // CANTINA / TIENDA DEL TREN
+    // =========================================================================
+    function openShopModal() {
+      document.getElementById('shopCoinsBadge').textContent = `${ticket.coins} 🪙`;
+      document.getElementById('shopItemsGrid').innerHTML = TRAIN_SHOP_ITEMS.map(item => {
+        const owned = ticket.ownedItems.includes(item.id);
+        const canAfford = ticket.coins >= item.price;
+        return `
+          <div class="rounded-2xl border ${owned ? 'border-emeraldOk/40 bg-emeraldOk/5' : 'border-navy/15 bg-cream/40'} p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-2xl">${item.icon}</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full ${owned ? 'bg-emeraldOk/15 text-emeraldOk' : 'bg-brass/20 text-navy'}">
+                  ${owned ? 'Activo' : `${item.price} 🪙`}
+                </span>
+              </div>
+              <h4 class="font-serifTitle font-bold text-navy">${escapeHtml(item.name)}</h4>
+              <p class="text-[11px] font-bold text-emeraldOk mt-0.5">${escapeHtml(item.perkLabel)}</p>
+              <p class="text-xs text-navy/70 mt-1">${escapeHtml(item.desc)}</p>
+            </div>
+            <button
+              onclick="buyShopItem('${item.id}')"
+              ${owned || !canAfford ? 'disabled' : ''}
+              class="w-full py-2 rounded-xl text-xs font-bold transition ${
+                owned
+                  ? 'bg-emeraldOk/15 text-emeraldOk cursor-default'
+                  : canAfford
+                    ? 'bg-navy hover:bg-navy-light text-white'
+                    : 'bg-navy/10 text-navy/40 cursor-not-allowed'
+              }"
+            >
+              ${owned ? 'Ventaja equipada' : canAfford ? `Comprar (${item.price} 🪙)` : 'Saldo insuficiente'}
+            </button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('shopModal').classList.remove('hidden');
+    }
+
+    function buyShopItem(itemId) {
+      const item = TRAIN_SHOP_ITEMS.find(i => i.id === itemId);
+      if (!item || ticket.ownedItems.includes(itemId) || ticket.coins < item.price) return;
+      ticket.coins -= item.price;
+      ticket.ownedItems.push(itemId);
+      saveTicket();
+      renderTicketAndStats();
+      openShopModal();
+      showToast(`¡Compraste "${item.name}"!`, 'success');
+    }
+
+    function closeShopModal() {
+      document.getElementById('shopModal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // DIPLOMA OFICIAL EN CANVAS Y DESCARGA PNG
+    // =========================================================================
+    function openDiplomaModal() {
+      drawDiplomaCanvas();
+      document.getElementById('diplomaModal').classList.remove('hidden');
+    }
+    function closeDiplomaModal() {
+      document.getElementById('diplomaModal').classList.add('hidden');
+    }
+
+    function drawDiplomaCanvas() {
+      const canvas = document.getElementById('diplomaCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const correctCount = checkpoints.filter(cp => progress[cp.id]?.correct).length;
+      const rank = getRankName(correctCount);
+      const passenger = ticket.name || 'Viajero/a de Honor';
+      const dateStr = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+
+      // Fondo crema
+      ctx.fillStyle = '#f9f7f2';
+      ctx.fillRect(0, 0, W, H);
+
+      // Marcos elegantes azul marino y dorado
+      ctx.strokeStyle = '#0d2b45';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(20, 20, W - 40, H - 40);
+
+      ctx.strokeStyle = '#c89d54';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(36, 36, W - 72, H - 72);
+
+      // Escudo locomotora en la parte superior
+      ctx.fillStyle = '#0d2b45';
+      ctx.beginPath();
+      ctx.arc(W / 2, 108, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#c89d54';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f9f7f2';
+      ctx.font = 'bold 38px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🚂', W / 2, 122);
+
+      // Textos principales
+      ctx.fillStyle = '#a37b36';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('ASSOCIACIÓ DE VEÏNS · ESTACIÓ DE FRANÇA - CAN MULÀ', W / 2, 188);
+
+      ctx.fillStyle = '#0d2b45';
+      ctx.font = 'bold 46px "Playfair Display", Georgia, serif';
+      ctx.fillText('DIPLOMA OFICIAL', W / 2, 245);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '18px Inter, sans-serif';
+      ctx.fillText('Se certifica con orgullo que el viajero / la viajera', W / 2, 290);
+
+      ctx.fillStyle = '#a63434';
+      ctx.font = 'bold 40px "Playfair Display", Georgia, serif';
+      ctx.fillText(passenger, W / 2, 348);
+
+      // Línea dorada decorativa
+      ctx.strokeStyle = '#c89d54';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(220, 366);
+      ctx.lineTo(W - 220, 366);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0d2b45';
+      ctx.font = '19px Inter, sans-serif';
+      ctx.fillText('ha completado la ruta ferroviaria obteniendo el rango de:', W / 2, 405);
+
+      ctx.fillStyle = '#0d2b45';
+      ctx.font = 'bold 32px "Playfair Display", Georgia, serif';
+      ctx.fillText(`★ ${rank} ★`, W / 2, 452);
+
+      // Estadísticas y fecha
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 17px Inter, sans-serif';
+      ctx.fillText(`Aciertos: ${correctCount} / ${checkpoints.length}    ·    Monedas finales: ${ticket.coins} 🪙    ·    Boleto: ${ticket.code || 'AV-EFCM'}`, W / 2, 502);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '14px Inter, sans-serif';
+      ctx.fillText(`Expedido en Estació de França - Can Mulà el ${dateStr}`, W / 2, 538);
+    }
+
+    function downloadDiplomaPng() {
+      drawDiplomaCanvas();
+      const canvas = document.getElementById('diplomaCanvas');
+      const link = document.createElement('a');
+      const safeName = (ticket.name || 'viajero').toLowerCase().replace(/[^a-z0-9]/g, '_');
+      link.download = `diploma_can_mula_${safeName}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Diploma PNG descargado', 'success');
+    }
+
+    // =========================================================================
+    // GPS REAL (HAVERSINE)
+    // =========================================================================
+    function toggleGpsTracking() {
+      const btn = document.getElementById('btnToggleGps');
+      const label = document.getElementById('gpsBtnLabel');
+      const banner = document.getElementById('gpsStatusBanner');
+
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        btn.classList.remove('gps-active-pulse', 'bg-emeraldOk');
+        btn.classList.add('bg-navy');
+        label.textContent = 'Activar GPS Real';
+        banner.classList.add('hidden');
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        showToast('Tu navegador no soporta GPS.', 'error');
+        return;
+      }
+
+      banner.className = 'rounded-xl px-4 py-3 text-sm font-medium border bg-emeraldOk/10 border-emeraldOk/30 text-emeraldOk';
+      banner.textContent = '📡 Buscando señal GPS...';
+      banner.classList.remove('hidden');
+      btn.classList.remove('bg-navy');
+      btn.classList.add('bg-emeraldOk', 'gps-active-pulse');
+      label.textContent = 'GPS Activo (Desactivar)';
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        pos => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          if (routeMap && typeof L !== 'undefined') {
+            if (!userLocationMarker) {
+              userLocationMarker = L.circleMarker([latitude, longitude], {
+                radius: 7,
+                color: '#ffffff',
+                weight: 2,
+                fillColor: '#2563eb',
+                fillOpacity: 1
+              }).addTo(routeMap).bindPopup('Tu ubicación actual');
+            } else {
+              userLocationMarker.setLatLng([latitude, longitude]);
+            }
+          }
+          let nearest = null;
+          let minDist = Infinity;
+          checkpoints.forEach(cp => {
+            const dist = haversineMeters(latitude, longitude, Number(cp.lat), Number(cp.lng));
+            if (dist < minDist) { minDist = dist; nearest = cp; }
+            if (dist <= Number(cp.radius) && !progress[cp.id]?.completed && !activeStopId) {
+              enterStation(cp.id);
+              showToast(`¡Llegaste a "${cp.title}"!`, 'success');
+            }
+          });
+          if (nearest) {
+            banner.innerHTML = `📍 GPS activo (±${Math.round(accuracy)} m). Más cercana: <strong>${escapeHtml(nearest.title)}</strong> a <strong>${Math.round(minDist)} m</strong>.`;
+          }
+        },
+        err => {
+          banner.className = 'rounded-xl px-4 py-3 text-sm font-medium border bg-stationRed/10 border-stationRed/30 text-stationRed';
+          banner.textContent = `GPS no disponible (${err.message}). Usa "Simular llegada".`;
+          toggleGpsTracking();
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    // =========================================================================
+    // MODO EDICIÓN (CRUD + TRANSBORDO + JSON)
+    // =========================================================================
+    function toggleTransferFields() {
+      const checked = document.getElementById('fHasTransfer').checked;
+      document.getElementById('transferFieldsBox').classList.toggle('hidden', !checked);
+    }
+
+    function renderEditorList() {
+      document.getElementById('editorListCount').textContent = checkpoints.length;
+      document.getElementById('editorList').innerHTML = checkpoints.map((cp, idx) => `
+        <div class="bg-white rounded-2xl shadow-card border border-navy/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+              <h4 class="font-serifTitle font-bold text-navy truncate">${escapeHtml(cp.title)}</h4>
+              ${cp.hasTransfer ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brass/20 text-navy shrink-0">Transbordo</span>' : ''}
+            </div>
+            <p class="text-xs text-navy/70 truncate">${escapeHtml(cp.question)}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="editCheckpoint(${idx})" class="px-3 py-1.5 rounded-lg bg-brass/20 hover:bg-brass/30 text-navy font-semibold text-xs">Editar</button>
+            <button onclick="deleteCheckpoint(${idx})" class="px-3 py-1.5 rounded-lg bg-stationRed/10 hover:bg-stationRed/20 text-stationRed font-semibold text-xs">Borrar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveCheckpoint(event) {
+      event.preventDefault();
+      const editIndex = Number(document.getElementById('editIndex').value);
+      const correctIndex = Number(document.querySelector('input[name="correctOption"]:checked')?.value || 0);
+      const hasTransfer = document.getElementById('fHasTransfer').checked;
+
+      const payload = {
+        id: editIndex >= 0 ? checkpoints[editIndex].id : 'parada-' + Date.now(),
+        title: document.getElementById('fTitle').value.trim(),
+        description: document.getElementById('fDesc').value.trim(),
+        lat: parseFloat(document.getElementById('fLat').value),
+        lng: parseFloat(document.getElementById('fLng').value),
+        radius: parseInt(document.getElementById('fRadius').value, 10) || 40,
+        question: document.getElementById('fQuestion').value.trim(),
+        options: [
+          document.getElementById('fOpt0').value.trim(),
+          document.getElementById('fOpt1').value.trim(),
+          document.getElementById('fOpt2').value.trim(),
+          document.getElementById('fOpt3').value.trim()
+        ],
+        correctIndex,
+        hint: document.getElementById('fHint').value.trim(),
+        explanation: document.getElementById('fExplanation').value.trim(),
+        hasTransfer
+      };
+
+      if (hasTransfer) {
+        payload.hardQuestion = document.getElementById('fHardQuestion').value.trim() || payload.question;
+        payload.hardOptions = [
+          document.getElementById('fHardOpt0').value.trim() || 'Opción A',
+          document.getElementById('fHardOpt1').value.trim() || 'Opción B',
+          document.getElementById('fHardOpt2').value.trim() || 'Opción C',
+          document.getElementById('fHardOpt3').value.trim() || 'Opción D'
+        ];
+        payload.hardCorrectIndex = Number(document.querySelector('input[name="hardCorrectOption"]:checked')?.value || 0);
+        payload.hardHint = document.getElementById('fHardHint').value.trim();
+        payload.hardExplanation = document.getElementById('fHardExplanation').value.trim();
+      }
+
+      if (editIndex >= 0) {
+        checkpoints[editIndex] = payload;
+        showToast('Parada actualizada', 'success');
+      } else {
+        checkpoints.push(payload);
+        showToast('Parada añadida', 'success');
+      }
+
+      saveCheckpointsToStorage();
+      resetEditorForm();
+      renderAll();
+    }
+
+    function editCheckpoint(idx) {
+      const cp = checkpoints[idx];
+      if (!cp) return;
+      document.getElementById('editIndex').value = idx;
+      document.getElementById('editorFormTitle').textContent = `Editando parada ${idx + 1}`;
+      document.getElementById('btnSubmitCheckpoint').textContent = 'Guardar cambios';
+      document.getElementById('btnCancelEdit').classList.remove('hidden');
+
+      document.getElementById('fTitle').value = cp.title;
+      document.getElementById('fDesc').value = cp.description;
+      document.getElementById('fLat').value = cp.lat;
+      document.getElementById('fLng').value = cp.lng;
+      document.getElementById('fRadius').value = cp.radius;
+      document.getElementById('fQuestion').value = cp.question;
+      document.getElementById('fOpt0').value = cp.options[0] || '';
+      document.getElementById('fOpt1').value = cp.options[1] || '';
+      document.getElementById('fOpt2').value = cp.options[2] || '';
+      document.getElementById('fOpt3').value = cp.options[3] || '';
+      document.getElementById('fHint').value = cp.hint || '';
+      document.getElementById('fExplanation').value = cp.explanation || '';
+
+      const radio = document.querySelector(`input[name="correctOption"][value="${cp.correctIndex}"]`);
+      if (radio) radio.checked = true;
+
+      document.getElementById('fHasTransfer').checked = Boolean(cp.hasTransfer);
+      toggleTransferFields();
+      if (cp.hasTransfer) {
+        document.getElementById('fHardQuestion').value = cp.hardQuestion || '';
+        document.getElementById('fHardOpt0').value = cp.hardOptions?.[0] || '';
+        document.getElementById('fHardOpt1').value = cp.hardOptions?.[1] || '';
+        document.getElementById('fHardOpt2').value = cp.hardOptions?.[2] || '';
+        document.getElementById('fHardOpt3').value = cp.hardOptions?.[3] || '';
+        document.getElementById('fHardHint').value = cp.hardHint || '';
+        document.getElementById('fHardExplanation').value = cp.hardExplanation || '';
+        const hRadio = document.querySelector(`input[name="hardCorrectOption"][value="${cp.hardCorrectIndex || 0}"]`);
+        if (hRadio) hRadio.checked = true;
+      }
+
+      document.getElementById('checkpointForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetEditorForm() {
+      document.getElementById('checkpointForm').reset();
+      document.getElementById('editIndex').value = -1;
+      document.getElementById('fRadius').value = 40;
+      document.getElementById('fHasTransfer').checked = false;
+      toggleTransferFields();
+      document.getElementById('editorFormTitle').textContent = 'Añadir nueva parada';
+      document.getElementById('btnSubmitCheckpoint').textContent = '+ Añadir parada a la ruta';
+      document.getElementById('btnCancelEdit').classList.add('hidden');
+    }
+
+    function deleteCheckpoint(idx) {
+      const cp = checkpoints[idx];
+      if (!cp) return;
+      checkpoints.splice(idx, 1);
+      delete progress[cp.id];
+      saveCheckpointsToStorage();
+      saveProgress();
+      renderAll();
+      showToast(`Eliminada "${cp.title}"`, 'info');
+    }
+
+    function fillCurrentLocation() {
+      if (!navigator.geolocation) return showToast('GPS no disponible', 'error');
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById('fLat').value = pos.coords.latitude.toFixed(6);
+          document.getElementById('fLng').value = pos.coords.longitude.toFixed(6);
+          showToast('Ubicación aplicada', 'success');
+        },
+        err => showToast('Error GPS: ' + err.message, 'error')
+      );
+    }
+
+    function restoreDefaultData() {
+      checkpoints = JSON.parse(JSON.stringify(DEFAULT_CHECKPOINTS));
+      localStorage.removeItem(STORAGE_KEY_DATA);
+      resetEditorForm();
+      renderAll();
+      showToast('8 paradas iniciales restauradas', 'info');
+    }
+
+    function downloadQuestionsJson() {
+      const blob = new Blob([JSON.stringify(checkpoints, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'preguntas.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('preguntas.json descargado', 'success');
+    }
+
+    function importQuestionsJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Debe ser una lista JSON.');
+          checkpoints = parsed;
+          saveCheckpointsToStorage();
+          renderAll();
+          showToast(`Importadas ${parsed.length} paradas`, 'success');
+        } catch (err) {
+          showToast('Error JSON: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function copyQuestionsJson() {
+      const ta = document.createElement('textarea');
+      ta.value = JSON.stringify(checkpoints, null, 2);
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('JSON copiado al portapapeles', 'success');
+      } catch (_) {
+        showToast('No se pudo copiar', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // UTILIDADES UI
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emeraldOk text-white border-emeraldOk',
+        error: 'bg-stationRed text-white border-stationRed',
+        info: 'bg-navy text-white border-brass'
+      };
+      toast.className = `pointer-events-auto rounded-xl px-4 py-3 text-sm font-semibold shadow-lg border-l-4 animate-popIn ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

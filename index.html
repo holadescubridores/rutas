@@ -811,7 +811,29 @@
   <div id="diplomaModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/80 backdrop-blur-sm" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-3xl rounded-3xl shadow-modal border-2 border-brass overflow-hidden animate-popIn max-h-[94vh] flex flex-col">
       <div class="bg-navy text-white px-6 py-4 flex items-center justify-between gap-3 border-b-2 border-brass">
-  <!-- MODAL 6: ACCESO PRIVADO MODO EDICIÓN (CÓDIGO 123) -->
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brass-light">Certificado de Ruta</p>
+          <h3 class="font-serifTitle text-xl font-bold">Diploma Oficial · AVV Estación de Francia</h3>
+        </div>
+        <button onclick="closeDiplomaModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white">✕</button>
+      </div>
+      <div class="p-4 sm:p-6 overflow-y-auto bg-cream/60 flex justify-center">
+        <canvas id="diplomaCanvas" width="900" height="580" class="w-full h-auto rounded-2xl shadow-lg border border-navy/15 bg-cream"></canvas>
+      </div>
+      <div class="bg-cream px-6 py-3.5 border-t border-navy/10 flex flex-wrap items-center justify-end gap-2.5">
+        <button onclick="closeDiplomaModal()" class="px-4 py-2 rounded-xl bg-white text-navy border border-navy/15 font-semibold text-sm hover:bg-navy/5 transition">
+          Cerrar
+        </button>
+        <button onclick="downloadDiplomaPng()" class="px-5 py-2 rounded-xl bg-brass hover:bg-brass-light text-navy font-bold text-sm shadow transition active:scale-95">
+          ⬇️ Descargar Diploma (PNG)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: ACCESO PRIVADO MODO EDICIÓN (CÓDIGO 123)                     -->
+  <!-- ===================================================================== -->
   <div id="adminCodeModal" class="hidden fixed inset-0 z-[75] flex items-center justify-center p-4 bg-navy/75 backdrop-blur-sm" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-sm rounded-3xl shadow-modal border-2 border-brass overflow-hidden animate-popIn">
       <div class="bg-navy text-white px-5 py-4 flex items-center justify-between border-b-2 border-brass">

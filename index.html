@@ -226,7 +226,7 @@
         <button
           id="tabEdit"
           onclick="switchMode('edit')"
-          class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-navy/75 hover:text-navy hover:bg-white/70"
+          class="hidden flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-navy/75 hover:text-navy hover:bg-white/70"
           role="tab"
           aria-selected="false"
         >
@@ -234,9 +234,19 @@
         </button>
       </div>
 
-      <div class="hidden sm:flex items-center gap-2 text-xs text-navy/70">
-        <span class="w-2 h-2 rounded-full bg-emeraldOk inline-block"></span>
-        <span id="dataSourceBadge">Cargando datos...</span>
+      <div class="flex items-center gap-3 text-xs text-navy/70">
+        <button
+          id="btnAdminUnlock"
+          onclick="openAdminCodeModal()"
+          class="px-2.5 py-1.5 rounded-lg border border-navy/15 bg-cream hover:bg-navy/5 text-navy/60 hover:text-navy transition font-semibold"
+          title="Acceso privado a edición"
+        >
+          🔒 Admin
+        </button>
+        <div class="hidden sm:flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emeraldOk inline-block"></span>
+          <span id="dataSourceBadge">Cargando datos...</span>
+        </div>
       </div>
     </div>
   </nav>
@@ -801,28 +811,28 @@
   <div id="diplomaModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/80 backdrop-blur-sm" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-3xl rounded-3xl shadow-modal border-2 border-brass overflow-hidden animate-popIn max-h-[94vh] flex flex-col">
       <div class="bg-navy text-white px-6 py-4 flex items-center justify-between gap-3 border-b-2 border-brass">
-        <div>
-          <p class="text-[11px] font-bold uppercase tracking-widest text-brass-light">Certificado Oficial de la Ruta</p>
-          <h3 class="font-serifTitle text-xl font-bold">Diploma Ferroviario · AVV Estación de Francia</h3>
+  <!-- MODAL 6: ACCESO PRIVADO MODO EDICIÓN (CÓDIGO 123) -->
+  <div id="adminCodeModal" class="hidden fixed inset-0 z-[75] flex items-center justify-center p-4 bg-navy/75 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-modal border-2 border-brass overflow-hidden animate-popIn">
+      <div class="bg-navy text-white px-5 py-4 flex items-center justify-between border-b-2 border-brass">
+        <h3 class="font-serifTitle text-lg font-bold">🔒 Acceso Edición</h3>
+        <button onclick="closeAdminCodeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white">✕</button>
+      </div>
+      <form onsubmit="submitAdminCode(event)" class="p-5 space-y-4">
+        <p class="text-sm text-navy/80">Introduce el código de administrador para mostrar el <strong>Modo Edición</strong> y desbloquear pruebas manuales.</p>
+        <input
+          id="adminCodeInput"
+          type="password"
+          inputmode="numeric"
+          placeholder="Código de acceso"
+          class="w-full rounded-xl border border-navy/20 bg-cream/40 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brass"
+          required
+        />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeAdminCodeModal()" class="px-4 py-2 rounded-xl bg-cream text-navy border border-navy/15 text-sm font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-sm font-bold">Desbloquear</button>
         </div>
-        <button onclick="closeDiplomaModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white">✕</button>
-      </div>
-
-      <div class="p-5 sm:p-6 overflow-y-auto bg-cream flex flex-col items-center gap-4">
-        <canvas id="diplomaCanvas" width="900" height="600" class="w-full max-w-2xl h-auto rounded-2xl shadow-lg border-4 border-brass bg-cream"></canvas>
-        <p class="text-xs text-navy/70 text-center">
-          Rangos oficiales: 0–4 aciertos <strong>Aprendiz de Fogonero</strong> · 5–6 <strong>Revisor de Primera</strong> · 7–8 <strong>Jefe de Estación</strong>
-        </p>
-      </div>
-
-      <div class="bg-white px-6 py-4 border-t border-navy/10 flex flex-wrap justify-between items-center gap-3">
-        <button onclick="closeDiplomaModal()" class="px-4 py-2 rounded-xl bg-cream text-navy border border-navy/15 font-semibold text-sm">
-          Cerrar
-        </button>
-        <button onclick="downloadDiplomaPng()" class="px-6 py-2.5 rounded-xl bg-brass hover:bg-brass-light text-navy font-bold text-sm shadow transition active:scale-95">
-          📥 Descargar Diploma en PNG
-        </button>
-      </div>
+      </form>
     </div>
   </div>
 
@@ -1020,10 +1030,21 @@
         perkLabel: 'Escudo anti-multa (1 fallo)',
         perkType: 'fine_shield',
         desc: 'Cobertura vecinal: absorbe la primera multa del revisor para que no pierdas monedas.'
+      },
+      {
+        id: 'pase_remoto',
+        icon: '📡',
+        name: 'Pase de Lectura Remota',
+        price: 40,
+        perkLabel: 'Leer preguntas sin GPS',
+        perkType: 'remote_read',
+        desc: 'Se descuenta de tu total de monedas y te permite abrir las preguntas a distancia sin estar en la parada.'
       }
     ];
 
     // Estado global
+    const ADMIN_EDIT_CODE = '123';
+    let isAdminUnlocked = false;
     let checkpoints = [];
     let progress = {}; // { [id]: { completed, correct, selectedIndex, track } }
     let ticket = {
@@ -1378,6 +1399,7 @@
       if (hasPerk('strike_pass') && !ticket.usedStrikePass) perks.push('🎶 Pase avería listo');
       if (hasPerk('half_hint')) perks.push('🧢 Pistas a 5 🪙');
       if (hasPerk('fine_shield') && !ticket.usedFineShield) perks.push('🏅 Escudo anti-multa activo');
+      if (hasPerk('remote_read')) perks.push('📡 Lectura remota sin GPS');
       document.getElementById('activePerksBar').innerHTML = perks.length
         ? perks.map(p => `<span class="px-2 py-0.5 rounded-full bg-brass/20 border border-brass/40 text-brass-light font-semibold">${p}</span>`).join('')
         : '<span class="text-slate-400">Sin ventajas activas: visita la Cantina del Tren para ganar ventaja.</span>';
@@ -1479,10 +1501,18 @@
               class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition active:scale-95 ${
                 isDone
                   ? 'bg-cream text-navy hover:bg-navy/10 border border-navy/15'
-                  : 'bg-navy text-white hover:bg-navy-light shadow-sm'
+                  : (isAdminUnlocked || hasPerk('remote_read'))
+                    ? 'bg-navy text-white hover:bg-navy-light shadow-sm'
+                    : 'bg-navy/10 text-navy/70 hover:bg-brass/20 border border-navy/15'
               }"
             >
-              ${isDone ? 'Ver pregunta de nuevo' : 'Simular llegada'}
+              ${isDone
+                ? 'Ver pregunta de nuevo'
+                : isAdminUnlocked
+                  ? 'Simular llegada (Admin)'
+                  : hasPerk('remote_read')
+                    ? '📡 Leer pregunta a distancia'
+                    : '📍 Solo con GPS o Pase Cantina'}
             </button>
           </article>
         `;
@@ -1490,12 +1520,54 @@
     }
 
     // =========================================================================
+    // ACCESO PRIVADO A MODO EDICIÓN (CÓDIGO 123)
+    // =========================================================================
+    function openAdminCodeModal() {
+      if (isAdminUnlocked) {
+        switchMode('edit');
+        return;
+      }
+      document.getElementById('adminCodeInput').value = '';
+      document.getElementById('adminCodeModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('adminCodeInput').focus(), 100);
+    }
+
+    function closeAdminCodeModal() {
+      document.getElementById('adminCodeModal').classList.add('hidden');
+    }
+
+    function submitAdminCode(event) {
+      event.preventDefault();
+      const code = (document.getElementById('adminCodeInput').value || '').trim();
+      if (code === ADMIN_EDIT_CODE) {
+        isAdminUnlocked = true;
+        document.getElementById('tabEdit').classList.remove('hidden');
+        const btnAdmin = document.getElementById('btnAdminUnlock');
+        btnAdmin.textContent = '🔓 Admin';
+        btnAdmin.classList.add('bg-brass/20', 'text-navy');
+        closeAdminCodeModal();
+        showToast('Modo Edición desbloqueado', 'success');
+        renderPlayView();
+        switchMode('edit');
+      } else {
+        showToast('Código incorrecto', 'error');
+      }
+    }
+
+    // =========================================================================
     // FLUJO DE ENTRADA A UNA ESTACIÓN (AVERÍA 25% -> TRANSBORDO -> PREGUNTA)
     // =========================================================================
-    function enterStation(stopId, skipStrikeCheck = false) {
+    function enterStation(stopId, skipStrikeCheck = false, fromGps = false) {
       const cp = checkpoints.find(c => c.id === stopId);
       if (!cp) return;
       const alreadyDone = Boolean(progress[stopId]?.completed);
+
+      // Si no está en modo edición (admin), no es desde GPS y no ha comprado el pase remoto, bloquear lectura
+      if (!alreadyDone && !isAdminUnlocked && !fromGps && !hasPerk('remote_read')) {
+        showToast('📍 Activa el GPS real o compra el "Pase de Lectura Remota" en la Cantina.', 'info');
+        openShopModal();
+        return;
+      }
 
       // Evento aleatorio de huelga/avería (25% de probabilidad si no está completada)
       if (!skipStrikeCheck && !alreadyDone && Math.random() < 0.25) {
@@ -2004,7 +2076,7 @@
             const dist = haversineMeters(latitude, longitude, Number(cp.lat), Number(cp.lng));
             if (dist < minDist) { minDist = dist; nearest = cp; }
             if (dist <= Number(cp.radius) && !progress[cp.id]?.completed && !activeStopId) {
-              enterStation(cp.id);
+              enterStation(cp.id, false, true);
               showToast(`¡Llegaste a "${cp.title}"!`, 'success');
             }
           });
